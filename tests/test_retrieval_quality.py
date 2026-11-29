@@ -23,7 +23,10 @@ The corpus deliberately includes:
     embed_header prepended to every paper chunk can satisfy — the dense
     paper text itself never mentions an author's name
 
-Runs with the default config (hybrid=True), the same as production.
+Runs with the default config (dense search, no re-ranker), the same as
+production. The acronym and author-name queries above are the ones hybrid
+search was added for; with the default embedder, dense search alone gets all
+of them (see docs/DESIGN.md, "Choosing the models").
 """
 
 import uuid

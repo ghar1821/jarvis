@@ -46,6 +46,7 @@ from .store import (
     commit_documents,
     delete_by_metadata,
     forget_store,
+    get_all,
     get_store,
     open_collection,
     open_index_client,
@@ -201,7 +202,7 @@ def refresh_vault(
 
     # file_path → (content_hash, meta_schema) for every note already indexed.
     try:
-        result = s._collection.get(where={"doc_type": {"$eq": "note"}}, include=["metadatas"])
+        result = get_all(s._collection, where={"doc_type": {"$eq": "note"}}, include=["metadatas"])
     except Exception as exc:
         # Falling back to an empty map would look like "nothing is indexed"
         # and re-index the whole vault. A read failure is a real fault.
@@ -349,7 +350,7 @@ def refresh_papers(papers_dir: Path | None, store: Chroma | None = None) -> dict
 
     # source → {file_path, content_hash, modified_at} for every indexed paper.
     try:
-        result = s._collection.get(where={"doc_type": {"$eq": "paper"}}, include=["metadatas"])
+        result = get_all(s._collection, where={"doc_type": {"$eq": "paper"}}, include=["metadatas"])
     except Exception as exc:
         raise _diagnose_kb_error(exc, f"Failed to read the papers index: {exc}") from exc
     indexed: dict[str, dict] = {}

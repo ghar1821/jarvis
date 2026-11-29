@@ -39,3 +39,54 @@ docs = ["mkdocs-material>=9.6,<10"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["real_settle: run the real file-settle poll instead of the instant stub"]
+
+# GPU builds of PyTorch that PyPI does not carry. A Mac (Apple GPU) or an
+# NVIDIA machine needs neither: plain `uv sync` already gets a GPU build.
+#   AMD:   uv sync --extra rocm
+#   Intel: uv sync --extra xpu
+[project.optional-dependencies]
+rocm = [
+    "torch",
+    "triton-rocm; sys_platform == 'linux'",
+    "rocm[libraries]; sys_platform == 'win32' and python_version == '3.12'",
+    "rocm-sdk-core; sys_platform == 'win32' and python_version == '3.12'",
+    "rocm-sdk-libraries-custom; sys_platform == 'win32' and python_version == '3.12'",
+]
+xpu = [
+    "torch",
+    "triton-xpu; sys_platform == 'linux' or sys_platform == 'win32'",
+]
+
+[tool.uv]
+conflicts = [[{ extra = "rocm" }, { extra = "xpu" }]]
+
+[tool.uv.sources]
+# AMD on Linux: pytorch.org's ROCm build. AMD on Windows: AMD's own ROCm wheels,
+# published for Python 3.12 only. Intel: pytorch.org's XPU build. Each GPU
+# build needs a few companion packages that live only on the same index.
+torch = [
+    { index = "pytorch-rocm", extra = "rocm", marker = "sys_platform == 'linux'" },
+    { index = "amd-rocm-windows", extra = "rocm", marker = "sys_platform == 'win32' and python_version == '3.12'" },
+    { index = "pytorch-xpu", extra = "xpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+triton-rocm = [{ index = "pytorch-rocm", extra = "rocm" }]
+triton-xpu = [{ index = "pytorch-xpu", extra = "xpu" }]
+rocm = [{ index = "amd-rocm-windows", extra = "rocm" }]
+rocm-sdk-core = [{ index = "amd-rocm-windows", extra = "rocm" }]
+rocm-sdk-libraries-custom = [{ index = "amd-rocm-windows", extra = "rocm" }]
+
+[[tool.uv.index]]
+name = "pytorch-rocm"
+url = "https://download.pytorch.org/whl/rocm7.2"
+explicit = true
+
+[[tool.uv.index]]
+name = "amd-rocm-windows"
+url = "https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/"
+format = "flat"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-xpu"
+url = "https://download.pytorch.org/whl/xpu"
+explicit = true

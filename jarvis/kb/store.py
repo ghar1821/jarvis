@@ -53,7 +53,7 @@ from rank_bm25 import BM25Okapi
 from sentence_transformers import CrossEncoder
 
 from jarvis.core.config import get_config
-from jarvis.core.errors import KBCorruptionError, RAGError, ServerAuthError
+from jarvis.core.errors import ConfigError, KBCorruptionError, RAGError, ServerAuthError
 from jarvis.core.files import make_private_dir
 from jarvis.core.logs import get_logger
 
@@ -71,6 +71,7 @@ TOKEN_FILE = Path.home() / ".jarvis" / "state" / "server_token"
 
 _embeddings: HuggingFaceEmbeddings | None = None
 _reranker: CrossEncoder | None = None
+_device: str | None = None
 _store: Chroma | None = None
 
 
@@ -93,6 +94,36 @@ def _kb_write_lock():
             yield
         finally:
             fcntl.flock(lock_fd, fcntl.LOCK_UN)
+
+
+# Records fetched per request. SQLite refuses a query with more than 32,766
+# parameters, and Chroma spends parameters per record, so fetching a large
+# index in one go fails outright ("too many SQL variables"). About 1,000
+# papers is enough to hit it. 5,000 is also under Chroma's 5,461-record
+# limit on a single write.
+_PAGE_SIZE = 5000
+
+
+def get_all(collection, **get_kwargs) -> dict:
+    """
+    collection.get(**get_kwargs), fetched in pages of _PAGE_SIZE records.
+
+    Returns {"ids", "documents", "metadatas"} with every matching record. A
+    list is empty when it was not asked for in include=. A write landing
+    between two pages can make a reader miss or repeat a record. That is
+    harmless for the readers here, which rebuild their view on the next call.
+    """
+    merged: dict = {"ids": [], "documents": [], "metadatas": []}
+    offset = 0
+    while True:
+        page = collection.get(limit=_PAGE_SIZE, offset=offset, **get_kwargs)
+        merged["ids"] += page["ids"]
+        for key in ("documents", "metadatas"):
+            if page.get(key):
+                merged[key] += page[key]
+        if len(page["ids"]) < _PAGE_SIZE:
+            return merged
+        offset += _PAGE_SIZE
 
 
 def _diagnose_kb_error(exc: Exception, fallback_message: str) -> RAGError:
@@ -160,19 +191,69 @@ def _looks_like_server_down(exc: Exception) -> bool:
 # ── Singletons ────────────────────────────────────────────────────────────────
 
 
-def build_embeddings(model_name: str, query_prefix: str = "") -> HuggingFaceEmbeddings:
+def pick_device() -> tuple[str, str]:
+    """
+    The device the models run on, and a description of it for people.
+
+    Checked in this order: "cuda", "xpu" (Intel), "mps" (Apple), then CPU.
+    "cuda" is PyTorch's name for both NVIDIA and AMD GPUs: the ROCm build of
+    PyTorch exposes AMD cards through the same torch.cuda API. The
+    description names the real vendor, so a log line saying "cuda" on an AMD
+    machine does not look like a mistake.
+
+    An AMD or Intel GPU only shows up with the matching PyTorch build (see
+    the README's install step). Without it, PyTorch sees no GPU and this
+    returns CPU.
+    """
+    import torch
+
+    if torch.cuda.is_available():
+        name = torch.cuda.get_device_name(0)
+        if getattr(torch.version, "hip", None):
+            return "cuda", f"AMD GPU (ROCm {torch.version.hip}): {name}"
+        return "cuda", f"NVIDIA GPU (CUDA {torch.version.cuda}): {name}"
+    intel = getattr(torch, "xpu", None)
+    if intel is not None and intel.is_available():
+        return "xpu", f"Intel GPU: {intel.get_device_name(0)}"
+    if torch.backends.mps.is_available():
+        return "mps", "Apple GPU (Metal)"
+    return "cpu", "CPU"
+
+
+def _model_device() -> str:
+    """pick_device()'s device, logged once, with a warning when it is the CPU."""
+    global _device
+    if _device is None:
+        _device, description = pick_device()
+        if _device == "cpu":
+            log.warning(
+                "No GPU that PyTorch can use was found, so the models run on the "
+                "CPU and indexing and search will be slower. On an AMD or Intel "
+                "GPU, install the matching PyTorch build (see the README's install "
+                "step)."
+            )
+        else:
+            log.info("models run on: %s", description)
+    return _device
+
+
+def build_embeddings(
+    model_name: str, query_prefix: str = "", device: str | None = None,
+) -> HuggingFaceEmbeddings:
     """
     Construct a HuggingFace embedding model.
 
     Embeddings are L2-normalised so cosine similarity and inner product agree.
     When query_prefix is set (BGE-style models are trained with an asymmetric
     instruction prefix), it is prepended to queries only — never to documents.
+    device=None lets sentence-transformers choose; jarvis passes pick_device()'s.
     """
     query_encode_kwargs = {"normalize_embeddings": True}
     if query_prefix:
         query_encode_kwargs["prompt"] = query_prefix
     return HuggingFaceEmbeddings(
         model_name=model_name,
+        model_kwargs={"device": device} if device else {},
         encode_kwargs={"normalize_embeddings": True},
         query_encode_kwargs=query_encode_kwargs,
     )
@@ -184,7 +265,7 @@ def _get_embeddings() -> HuggingFaceEmbeddings:
         cfg = get_config()
         # stderr: stdout is the protocol channel inside jarvis-mcp.
         print("Loading embedding model...", file=sys.stderr, flush=True)
-        _embeddings = build_embeddings(cfg.embed_model, cfg.query_prefix)
+        _embeddings = build_embeddings(cfg.embed_model, cfg.query_prefix, _model_device())
     return _embeddings
 
 
@@ -199,7 +280,7 @@ def _get_reranker() -> CrossEncoder | None:
         return None
     if _reranker is None:
         print("Loading reranker...", file=sys.stderr, flush=True)
-        _reranker = CrossEncoder(cfg.rerank_model)
+        _reranker = CrossEncoder(cfg.rerank_model, device=_model_device())
     return _reranker
 
 
@@ -388,11 +469,36 @@ def _check_index_compatible(store: Chroma) -> None:
         )
 
 
-def _splitter() -> RecursiveCharacterTextSplitter:
+def _splitter(prefix: str = "") -> RecursiveCharacterTextSplitter:
+    """
+    A splitter that measures chunks in the embedding model's own tokens.
+
+    The model reads at most max_seq_length tokens and silently ignores the
+    rest. Counting characters instead (as jarvis used to) let a dense chunk,
+    such as a table or an equation, run past that limit, and its end was
+    never embedded. prefix is the text that will be put in front of every
+    chunk (title, record header, section breadcrumb). It counts toward the
+    limit too, so the room left for the chunk itself shrinks by its length.
+    """
     cfg = get_config()
-    return RecursiveCharacterTextSplitter(
-        chunk_size=cfg.chunk_size,
-        chunk_overlap=cfg.chunk_overlap,
+    model = _get_embeddings()._client
+    tokenizer = model.tokenizer
+    limit = model.max_seq_length
+    if cfg.chunk_tokens > limit:
+        raise ConfigError(
+            f"[rag] chunk_tokens is {cfg.chunk_tokens}, but the embedding model "
+            f"{cfg.embed_model} reads at most {limit} tokens, so the end of every "
+            f"long chunk would be ignored. Set chunk_tokens to {limit} or less."
+        )
+    # Room taken by the prefix and the model's own start and end markers.
+    reserved = tokenizer.num_special_tokens_to_add()
+    if prefix:
+        reserved += len(tokenizer(prefix, add_special_tokens=False)["input_ids"])
+    room = max(min(cfg.chunk_tokens, limit - reserved), 32)
+    return RecursiveCharacterTextSplitter.from_huggingface_tokenizer(
+        tokenizer,
+        chunk_size=room,
+        chunk_overlap=min(cfg.chunk_overlap_tokens, room // 2),
     )
 
 
@@ -400,7 +506,7 @@ def _splitter() -> RecursiveCharacterTextSplitter:
 _MARKDOWN_HEADERS = [("#", "h1"), ("##", "h2"), ("###", "h3")]
 
 
-def _split_markdown(content: str) -> list[tuple[str, str]]:
+def _split_markdown(content: str, embed_header: str = "") -> list[tuple[str, str]]:
     """
     Split content into chunks that respect markdown section boundaries.
 
@@ -411,6 +517,10 @@ def _split_markdown(content: str) -> list[tuple[str, str]]:
     from. Content with no headers passes through as a single section with an
     empty breadcrumb.
 
+    embed_header is the line build_text_documents puts in front of every
+    chunk. Together with the breadcrumb, it is subtracted from each section's
+    token budget (see _splitter).
+
     Returns a list of (chunk_text, breadcrumb) pairs.
     """
     header_splitter = MarkdownHeaderTextSplitter(
@@ -419,14 +529,15 @@ def _split_markdown(content: str) -> list[tuple[str, str]]:
     )
     sections = header_splitter.split_text(content)
 
-    recursive = _splitter()
     chunks: list[tuple[str, str]] = []
     for section in sections:
         # Build a "H1 › H2 › H3" breadcrumb from whichever header levels are present.
         breadcrumb = " › ".join(
             section.metadata[key] for _, key in _MARKDOWN_HEADERS if key in section.metadata
         )
-        for chunk_text in recursive.split_text(section.page_content):
+        # The same lines build_text_documents prepends to each chunk.
+        prefix = "\n".join(line for line in (embed_header, breadcrumb) if line)
+        for chunk_text in _splitter(prefix).split_text(section.page_content):
             chunks.append((chunk_text, breadcrumb))
     return chunks
 
@@ -463,7 +574,12 @@ def commit_documents(
                     s.delete(existing["ids"])
             if not documents:
                 return []
-            return s.add_documents(documents)
+            # Chroma refuses a single write of more than 5,461 records, which
+            # one very long document can reach. Batches stay under it.
+            ids: list[str] = []
+            for start in range(0, len(documents), _PAGE_SIZE):
+                ids += s.add_documents(documents[start:start + _PAGE_SIZE])
+            return ids
     except Exception as exc:
         raise _diagnose_kb_error(exc, f"Failed to add documents: {exc}") from exc
 
@@ -484,7 +600,7 @@ def build_text_documents(
     untouched by this; only what gets embedded changes. Vault notes never
     pass embed_header.
     """
-    chunks = _split_markdown(content)
+    chunks = _split_markdown(content, embed_header)
     if not chunks:
         return []
     # Caller-supplied metadata first; the fields every filter and delete path
@@ -604,7 +720,7 @@ def _hybrid_search(query: str, fetch_k: int, filter_dict: dict | None, s: Chroma
     get_kwargs: dict = {"include": ["documents", "metadatas"]}
     if filter_dict:
         get_kwargs["where"] = filter_dict
-    pool = s._collection.get(**get_kwargs)
+    pool = get_all(s._collection, **get_kwargs)
     pool_ids = pool["ids"]
     if not pool_ids:
         return []
@@ -659,7 +775,7 @@ def search(
     re-ranking. That means a tag filter can only shrink the result set it is
     handed — ask for a larger n_results when filtering by tag.
 
-    When cfg.hybrid is set (the default), candidates come from _hybrid_search
+    When cfg.hybrid is set (it is off by default), candidates come from _hybrid_search
     (dense + BM25 fused by reciprocal rank fusion) instead of plain
     similarity_search — this is what lets a query for an author's name or an
     acronym match a chunk that the embedding model alone would miss.
@@ -739,7 +855,7 @@ def metadata_key_counts(store: Chroma | None = None) -> dict[str, int]:
     s = store or get_store()
     counts: dict[str, int] = {}
     try:
-        result = s._collection.get(include=["metadatas"])
+        result = get_all(s._collection, include=["metadatas"])
     except Exception as exc:
         raise _diagnose_kb_error(exc, f"Failed to read metadata: {exc}") from exc
     for meta in result["metadatas"] or []:
@@ -753,7 +869,7 @@ def metadata_value_counts(key: str, store: Chroma | None = None) -> dict[str, in
     s = store or get_store()
     counts: dict[str, int] = {}
     try:
-        result = s._collection.get(include=["metadatas"])
+        result = get_all(s._collection, include=["metadatas"])
     except Exception as exc:
         raise _diagnose_kb_error(exc, f"Failed to read metadata: {exc}") from exc
     for meta in result["metadatas"] or []:
@@ -783,9 +899,8 @@ def count_unique_documents(
     """Count unique documents of a given type, de-duplicated by id_key metadata."""
     s = store or get_store()
     try:
-        result = s._collection.get(
-            where={"doc_type": {"$eq": doc_type}},
-            include=["metadatas"],
+        result = get_all(
+            s._collection, where={"doc_type": {"$eq": doc_type}}, include=["metadatas"],
         )
     except Exception as exc:
         # Raise rather than return 0: "your knowledge base is empty" would be
@@ -929,7 +1044,7 @@ def list_documents(
     where = conditions[0] if len(conditions) == 1 else {"$and": conditions}
 
     try:
-        result = s._collection.get(where=where, include=["metadatas"])
+        result = get_all(s._collection, where=where, include=["metadatas"])
     except Exception as exc:
         raise _diagnose_kb_error(exc, f"List failed: {exc}") from exc
 

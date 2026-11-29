@@ -2,6 +2,11 @@
 
 ### NEW FUNCTIONALITY
 
+- jarvis now runs its models on any laptop GPU: Apple Silicon, NVIDIA, AMD
+  or Intel (PR #6). AMD and Intel need their own PyTorch build, installed with
+  `uv sync --extra rocm` or `uv sync --extra xpu`. `kb serve`'s log names the
+  device, and running on the CPU is warned about.
+
 - Added the `has_paper` tool, so your MCP client can check whether you
   already have a paper before recommending it (PR #6). It takes a DOI, an
   arXiv ID or a title, and a match on any one counts. DOIs are compared
@@ -93,6 +98,23 @@
   revert button puts the default back (PR #1).
 
 ### BREAKING CHANGES
+
+- New default embedding model: `ibm-granite/granite-embedding-small-english-r2`
+  instead of `BAAI/bge-small-en-v1.5` (PR #6). On scientific-paper benchmarks
+  it scores about 4 points higher (nDCG@10 0.743 against 0.704 on SciFact).
+  Searches stay around 50 ms. An existing index must be rebuilt with
+  `uv run kb rebuild`; jarvis says so until it is. The method and results are
+  in docs/DESIGN.md, "Choosing the models".
+
+- Keyword (hybrid) search and re-ranking are now off by default (PR #6). In
+  the benchmark, both lowered quality on top of the new model, and hybrid
+  search added 300 to 500 ms to every search. Both are still available:
+  `hybrid = true` and `rerank_model = "<cross-encoder>"` under `[rag]`.
+
+- Chunks are now sized in the embedding model's tokens: `[rag] chunk_tokens`
+  (256) and `chunk_overlap_tokens` (32) replace the character-based
+  `chunk_size` and `chunk_overlap` (PR #6). The old keys are reported as
+  unknown.
 
 - Removed private vault folders (PR #6). jarvis now indexes every note in
   `vault_path`, and only ever reads inside `vault_path` and `papers_dir`.
@@ -242,6 +264,16 @@
   - Add explicit "USD" next to cost.
 
 ### BUG FIXES
+
+- Fix search and sync failing outright once an index passed about 32,700
+  chunks, roughly 1,000 papers (PR #6). Fetching every chunk's metadata in one
+  request hit SQLite's limit of 32,766 query parameters. Large fetches are now
+  read in pages, and large writes are batched under Chroma's per-write limit.
+
+- Fix the end of long chunks never being embedded (PR #6). Chunks were cut by
+  character count, so dense text such as tables could run past the model's
+  512-token limit, and the rest was silently ignored. Chunks are now measured
+  in the model's tokens, with the title and section header counted too.
 
 - Fix `read_note` returning a note from a private folder when the folder name
   was typed in a different case, for example `PRIVATE/` (PR #6). macOS file

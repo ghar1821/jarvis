@@ -60,13 +60,14 @@ every single test.
 ### Real HuggingFace models
 
 The KB tests use the real embedding model from the default config
-(`BAAI/bge-small-en-v1.5`) rather than a mock or a deterministic stub, built
-through the same `build_embeddings()` helper production uses, so the query
-prefix and normalization actually match real retrieval. Any test that calls
-`search()` loads the real cross-encoder reranker too
-(`cross-encoder/ms-marco-MiniLM-L6-v2`). Both models download once, to
-`~/.cache/huggingface/` (embedding ~133 MB, reranker ~90 MB), then come from
-local cache after that.
+(`ibm-granite/granite-embedding-small-english-r2`) rather than a mock or a
+deterministic stub, built through the same `build_embeddings()` helper
+production uses, so the query prefix and normalization actually match real
+retrieval. Re-ranking is off by default, so only the tests that turn it on
+(the `rerank_on` fixture) load the real cross-encoder,
+`cross-encoder/ms-marco-MiniLM-L6-v2`. Both models download once, to
+`~/.cache/huggingface/` (embedding ~99 MB, re-ranker ~90 MB), then come from
+local cache after that. On CI, which has no GPU, they run on the CPU.
 
 Why not mock them? A fake embedding function that returns zeros or random
 vectors would hide the failure modes that actually matter — ChromaDB filter
@@ -100,7 +101,7 @@ cost rather than test against a mock that hides how the thing really behaves.
 `test_retrieval_quality.py` measures how *good* retrieval is, not just
 whether it runs. It seeds a small module-scoped corpus once — paper
 texts and Markdown notes — and runs a fixed golden set of about 24
-queries through the real `search()` pipeline (hybrid BM25+RRF, the default),
+queries through the real `search()` pipeline with the default settings,
 checking that hit-rate@5 and MRR@5 stay above a floor. It does two jobs at
 once: catching regressions (a broken query prefix, chunker, or reranker drops
 the metrics well below floor) and giving you a place to actually watch
@@ -116,12 +117,22 @@ query rewording.
 
 ---
 
+### Choosing the models
+
+The defaults for the embedder, search mode, re-ranker and chunk size were
+chosen by a one-off benchmark on public datasets (SciFact, NFCorpus) through
+jarvis's own pipeline. The method, results and decision rule are in
+[DESIGN.md](DESIGN.md#choosing-the-models). The benchmark is not part of the
+test suite. Its code and raw results are in `docs/blog/posts/embedding-benchmark/`,
+and the blog post [Choosing the embedding model](blog/posts/choosing-the-embedding-model.md)
+explains how to rerun it.
+
 ## What is tested
 
 | File | Module | Behaviours covered |
 |---|---|---|
 | `test_mirror.py` | `jarvis/kb/mirror.py` | The index as a mirror of two folders, on real files. Vault: new, changed and deleted notes; a symlink out of the vault is skipped with a warning naming its target, one that stays inside is indexed; `.trash/` and other dot-folders skipped; a missing vault deletes nothing. Records: frontmatter becomes filterable metadata, record filters and tags narrow search, the record header is embedded, and schema migration re-embeds only notes that have frontmatter. Papers: added then skipped when unchanged (same chunk ids); a changed PDF re-indexed with its new highlights; a moved PDF re-pointed by content hash **without re-embedding**; a deleted PDF removed; a missing papers folder and an iCloud-evicted placeholder delete nothing; a paper outside the current `papers_dir` leaves the index; a PDF symlink out of `papers_dir` is skipped; a file still being written waits for the next pass; a scanned PDF keeps its typed notes; Crossref metadata lands on every chunk; an arXiv preprint is stored with its arXiv ID and its arXiv title. `sync_all` covers both folders, and `rebuild_index` (direct path, server forced down so it can never touch a real index) keeps only file-backed entries, leaves one collection and tags it with the current `index_schema` |
-| `test_store.py` | `jarvis/kb/store.py` | Staged writes (build touches nothing; commit replaces and adds together); indexing text; the `doc_type` filter (also through re-ranking); delete by metadata; `list_documents` de-duplication; `update_file_path` (including keeping a symlinked path as given); `get_document_chunks` ordering; the compatibility guard (embedding-model mismatch and older `index_schema` refused, an empty collection re-tagged); re-ranking; chunk index and section breadcrumbs; annotation indexing and sweeping; `KBCorruptionError` diagnosis (unresolvable id names `kb rebuild`, stale collection names a restart, connection reset is not "server down"); embed header on every chunk; hybrid vs dense-only search and RRF; `doc_type` list filters; `count_unique_documents` raising instead of reporting 0; `get_store` refusing direct access for long-lived processes, allowing it for one-shot commands, and never falling back when the server refuses the token; a missing token file read as "server not running"; owner-only index dir; telemetry off and the token sent with every server connection |
+| `test_store.py` | `jarvis/kb/store.py` | Staged writes (build touches nothing; commit replaces and adds together); indexing text; the `doc_type` filter (also through re-ranking); delete by metadata; `list_documents` de-duplication; `update_file_path` (including keeping a symlinked path as given); `get_document_chunks` ordering; the compatibility guard (embedding-model mismatch and older `index_schema` refused, an empty collection re-tagged); re-ranking; chunk index and section breadcrumbs; annotation indexing and sweeping; `KBCorruptionError` diagnosis (unresolvable id names `kb rebuild`, stale collection names a restart, connection reset is not "server down"); embed header on every chunk; hybrid vs dense-only search and RRF; `doc_type` list filters; whole-index fetches past SQLite's 32,766-parameter limit (33,000 records) and pages stitched together; chunks counted in model tokens, so none exceeds the model limit even with a long header and table-like text, and a `chunk_tokens` above the limit refused; the device choice (AMD named as AMD under `cuda`, NVIDIA, Intel, Apple, and a warning on the CPU); `count_unique_documents` raising instead of reporting 0; `get_store` refusing direct access for long-lived processes, allowing it for one-shot commands, and never falling back when the server refuses the token; a missing token file read as "server not running"; owner-only index dir; telemetry off and the token sent with every server connection |
 | `test_mcp_server.py` | `jarvis/mcp/server.py` | Through the SDK's in-process `Client`: exactly seven tools, all read-only; importing the server loads neither the store nor the embedding stack. Nothing from outside the vault comes back — a note linked in from outside was never indexed and is absent from search, listings and stats. Hits show absolute paths and DOI links, wrapped as retrieved data, and a document that prints the closing marker cannot end the fence early; `kb_stats` fences its record values too. `read_note` accepts relative or absolute paths and refuses hidden folders, `../` paths and symlinks that lead out of the vault. `get_document` reads a paper and refuses `source="local"`. A `KBCorruptionError` is relayed verbatim. `has_paper` finds a paper by a doi.org link in different case, by title ignoring case and punctuation (also when the DOI given misses), and a preprint by bare arXiv ID, versioned arxiv.org link or arXiv DOI; it says no when nothing matches, never counts a note, and rejects an empty call and unreadable identifiers. `reveal_in_finder` reveals an indexed note, refuses system files and unindexed links, and refuses an indexed note that has since been swapped for a link out of the vault |
 | `test_metadata.py` | `jarvis/kb/metadata.py` | DOI regex with trailing punctuation stripped; Crossref mapping (title whitespace collapsed, "Given Family" authors, nameless authors skipped); the Crossref request carries no email or mailto, and escapes `?`, `#` and brackets in the DOI; Crossref failures fall through; embedded metadata read with placeholder titles skipped; precedence Crossref → arXiv → embedded → filename; no Crossref call without a DOI; an unreadable PDF still resolves. arXiv IDs: the margin stamp is found with its version dropped, preferred over a cited preprint, old-style IDs recognised, and read from an arXiv DOI; the arXiv lookup sends only the ID and falls through on failure; a published paper keeps its journal title and arXiv isn't asked |
 | `test_kb_cli.py` | `jarvis/kb/cli.py` | `kb doctor`: healthy, probe killed by signal (names `kb rebuild`, says nothing is lost), corruption and open failures exit non-zero, empty store points at `kb sync`, says whether `kb serve` is running. `kb rebuild` does nothing without a yes |

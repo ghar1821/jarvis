@@ -1,0 +1,67 @@
+[
+  {
+    "chunks": 5000,
+    "pool_fetch_ms": 63.30677104415372,
+    "pool_fetch_unfiltered_ms": 62.214333505835384,
+    "bm25_build_ms": 121.33166694547981,
+    "bm25_score_ms": 9.216708480380476,
+    "dense_query_ms": 19.07035446492955,
+    "hybrid_search_ms": 226.9727709935978,
+    "full_search_with_rerank_ms": 337.25872897775844,
+    "failures": {}
+  },
+  {
+    "chunks": 20000,
+    "pool_fetch_ms": 267.7739795180969,
+    "pool_fetch_unfiltered_ms": 254.2443125275895,
+    "bm25_build_ms": 489.21493749367073,
+    "bm25_score_ms": 43.621500430162996,
+    "dense_query_ms": 40.831979480572045,
+    "hybrid_search_ms": 959.2367919976823,
+    "full_search_with_rerank_ms": 1094.048104074318,
+    "failures": {}
+  },
+  {
+    "chunks": 32000,
+    "pool_fetch_ms": 430.45789597090334,
+    "pool_fetch_unfiltered_ms": 410.1976255187765,
+    "bm25_build_ms": 897.2050419542938,
+    "bm25_score_ms": 72.24316656356677,
+    "dense_query_ms": 74.36635449994355,
+    "hybrid_search_ms": 1485.0641039665788,
+    "full_search_with_rerank_ms": 1656.2982084578834,
+    "failures": {}
+  },
+  {
+    "chunks": 33000,
+    "pool_fetch_ms": null,
+    "pool_fetch_unfiltered_ms": null,
+    "bm25_build_ms": null,
+    "bm25_score_ms": null,
+    "dense_query_ms": 70.54685393813998,
+    "hybrid_search_ms": null,
+    "full_search_with_rerank_ms": null,
+    "failures": {
+      "pool_fetch": "InternalError: Error executing plan: Internal error: error returned from database: (code: 1) too many SQL variables",
+      "pool_fetch_unfiltered": "InternalError: Error executing plan: Internal error: error returned from database: (code: 1) too many SQL variables",
+      "hybrid_search": "InternalError: Error executing plan: Internal error: error returned from database: (code: 1) too many SQL variables",
+      "search_with_rerank": "RAGError: Search failed: Error executing plan: Internal error: error returned from database: (code: 1) too many SQL variables"
+    }
+  },
+  {
+    "chunks": 50000,
+    "pool_fetch_ms": null,
+    "pool_fetch_unfiltered_ms": null,
+    "bm25_build_ms": null,
+    "bm25_score_ms": null,
+    "dense_query_ms": 95.31593747669831,
+    "hybrid_search_ms": null,
+    "full_search_with_rerank_ms": null,
+    "failures": {
+      "pool_fetch": "InternalError: Error executing plan: Internal error: error returned from database: (code: 1) too many SQL variables",
+      "pool_fetch_unfiltered": "InternalError: Error executing plan: Internal error: error returned from database: (code: 1) too many SQL variables",
+      "hybrid_search": "InternalError: Error executing plan: Internal error: error returned from database: (code: 1) too many SQL variables",
+      "search_with_rerank": "RAGError: Search failed: Error executing plan: Internal error: error returned from database: (code: 1) too many SQL variables"
+    }
+  }
+]

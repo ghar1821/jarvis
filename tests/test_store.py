@@ -214,7 +214,7 @@ def test_list_documents_deduplicates_and_reports_chunk_count(store):
         entry["chunk_count"] == number of IDs returned by index_text()
     """
     source = "file:///papers/attention.pdf"
-    # Repeat a sentence to exceed the default chunk_size and force multiple chunks
+    # Repeat a sentence to exceed the default chunk_tokens and force multiple chunks
     long_text = "Self-attention computes pairwise interactions between all tokens. " * 200
     ids = index_text(content=long_text, doc_type="paper", source=source, extra_metadata={"title": "Attention"}, store=store)
     assert len(ids) > 1, "the text should have produced multiple chunks"
@@ -350,7 +350,7 @@ def test_get_document_chunks_unknown_source_returns_empty_list(store):
 
 @pytest.fixture
 def default_config(monkeypatch):
-    """Default config (bge-small embeddings), whatever ~/.jarvis/config.toml says."""
+    """Default config (the default embedder), whatever ~/.jarvis/config.toml says."""
     monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config())
 
 
@@ -365,7 +365,7 @@ def _tagged_store(embeddings, tags: dict) -> Chroma:
     )
 
 
-CURRENT_TAGS = {"embed_model": "BAAI/bge-small-en-v1.5", "index_schema": INDEX_SCHEMA}
+CURRENT_TAGS = {"embed_model": Config().embed_model, "index_schema": INDEX_SCHEMA}
 
 
 def test_guard_raises_on_model_mismatch(embeddings, default_config):
@@ -390,7 +390,7 @@ def test_guard_refuses_an_index_from_an_older_version(embeddings, default_config
     no longer expects (private notes, chat history), so it is refused with a
     pointer to `kb rebuild` rather than searched.
     """
-    store = _tagged_store(embeddings, {"embed_model": "BAAI/bge-small-en-v1.5"})
+    store = _tagged_store(embeddings, {"embed_model": Config().embed_model})
     index_text(content="Attention mechanisms weight input tokens.", doc_type="note",
               source="d1", store=store)
     try:
@@ -420,7 +420,7 @@ def test_guard_retags_an_empty_collection(embeddings, default_config):
     try:
         _check_index_compatible(store)  # no raise
         assert store._collection.metadata["index_schema"] == INDEX_SCHEMA
-        assert store._collection.metadata["embed_model"] == "BAAI/bge-small-en-v1.5"
+        assert store._collection.metadata["embed_model"] == Config().embed_model
     finally:
         store.delete_collection()
 
@@ -429,8 +429,11 @@ def test_guard_retags_an_empty_collection(embeddings, default_config):
 
 @pytest.fixture
 def rerank_on(monkeypatch):
-    """Force default retrieval config (re-ranking enabled) regardless of ~/.jarvis/config.toml."""
-    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config())
+    """Turn re-ranking on (it is off by default) with the small MiniLM cross-encoder."""
+    monkeypatch.setattr(
+        "jarvis.kb.store.get_config",
+        lambda: Config(rerank_model="cross-encoder/ms-marco-MiniLM-L6-v2"),
+    )
 
 
 def test_reranked_search_still_honours_filters(store, rerank_on):
@@ -644,9 +647,8 @@ def test_search_other_failures_still_raise_plain_rag_error(store, monkeypatch):
 
 def test_search_raises_kb_corruption_error_on_hybrid_path(store, monkeypatch):
     """
-    The corruption diagnosis must also fire on the hybrid (default) path, not
-    just the plain similarity_search branch — hybrid=True is the default
-    config, so this is the path most users actually hit.
+    The corruption diagnosis must also fire on the hybrid path, not just the
+    plain similarity_search branch, for users who turn hybrid on.
     """
     monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config(hybrid=True))
     # The hybrid path only reaches the dense query() call if the candidate
@@ -736,7 +738,7 @@ def test_hybrid_disabled_reproduces_plain_similarity_search(store, monkeypatch):
 
 
 def test_hybrid_enabled_uses_hybrid_search_and_returns_expected_doc(store, monkeypatch):
-    """hybrid=True (the default) routes through _hybrid_search and still finds the doc."""
+    """hybrid=True routes through _hybrid_search and still finds the doc."""
     from jarvis.kb import store as store_module
 
     monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config(hybrid=True))
@@ -963,3 +965,152 @@ def test_the_server_client_sends_the_token():
     assert with_token.chroma_client_auth_provider == "chromadb.auth.token_authn.TokenAuthClientProvider"
     assert with_token.chroma_client_auth_credentials == "a-token"
     assert _chroma_settings().chroma_client_auth_provider is None
+
+
+# ── Which device the models run on ─────────────────────────────────────────────
+
+@pytest.fixture
+def gpus(monkeypatch):
+    """
+    Pretend-hardware: switch each kind of GPU on or off through the same torch
+    checks pick_device() uses, so every vendor can be tested on any machine.
+    """
+    import torch
+
+    state = {"cuda": False, "hip": None, "xpu": False, "mps": False}
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: state["cuda"])
+    monkeypatch.setattr(torch.cuda, "get_device_name", lambda index=0: "Test GPU")
+    monkeypatch.setattr(torch.version, "hip", None, raising=False)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: state["mps"])
+    if hasattr(torch, "xpu"):
+        monkeypatch.setattr(torch.xpu, "is_available", lambda: state["xpu"])
+        monkeypatch.setattr(torch.xpu, "get_device_name", lambda index=0: "Test GPU", raising=False)
+
+    def set_state(**changes):
+        state.update(changes)
+        monkeypatch.setattr(torch.version, "hip", state["hip"], raising=False)
+
+    return set_state
+
+
+def test_an_amd_gpu_is_used_and_named_as_amd(gpus):
+    """ROCm exposes AMD cards as "cuda"; the description must still say AMD."""
+    from jarvis.kb.store import pick_device
+
+    gpus(cuda=True, hip="7.2", mps=True)
+    device, description = pick_device()
+    assert device == "cuda"
+    assert description.startswith("AMD GPU (ROCm 7.2)")
+
+
+def test_an_nvidia_gpu_is_named_as_nvidia(gpus):
+    from jarvis.kb.store import pick_device
+
+    gpus(cuda=True, hip=None)
+    device, description = pick_device()
+    assert device == "cuda" and description.startswith("NVIDIA GPU")
+
+
+def test_intel_then_apple_then_cpu(gpus):
+    import torch
+
+    from jarvis.kb.store import pick_device
+
+    if hasattr(torch, "xpu"):
+        gpus(xpu=True, mps=True)
+        assert pick_device()[0] == "xpu"
+        gpus(xpu=False)
+    gpus(mps=True)
+    assert pick_device() == ("mps", "Apple GPU (Metal)")
+    gpus(mps=False)
+    assert pick_device() == ("cpu", "CPU")
+
+
+def test_running_on_the_cpu_is_warned_about(gpus, monkeypatch, caplog):
+    """No GPU usually means the wrong PyTorch build, and indexing is much slower."""
+    from jarvis.kb import store as store_module
+
+    monkeypatch.setattr(store_module, "_device", None)
+    assert store_module._model_device() == "cpu"
+    assert "No GPU that PyTorch can use was found" in caplog.text
+    assert "README" in caplog.text
+
+
+# ── Chunk length, in the model's own tokens ────────────────────────────────────
+
+def test_no_chunk_is_longer_than_the_model_can_read(store):
+    """
+    Dense text, such as a table converted from a PDF, packs many tokens into
+    few characters. Every embedded chunk, header and breadcrumb included, has
+    to fit in the model's limit, or its end is silently never embedded.
+    """
+    from jarvis.kb.store import _get_embeddings
+
+    model = _get_embeddings()._client
+    table = "\n".join(
+        f"| {row} | 0.{row:03d} | 1e-{row % 9} | ±{row}.5 | NaN | {row * 7} |" for row in range(400)
+    )
+    header = "A very long paper title about single-cell transcriptomic atlases — Lovelace, Turing, Hopper"
+    documents = build_text_documents(
+        f"# Results\n## Table 3\n{table}", "paper", "file:///t.pdf", embed_header=header,
+    )
+
+    assert len(documents) > 1
+    for document in documents:
+        tokens = len(model.tokenizer(document.page_content)["input_ids"])
+        assert tokens <= model.max_seq_length, f"a chunk has {tokens} tokens"
+        assert document.page_content.startswith(header)
+
+
+def test_chunk_tokens_above_the_model_limit_is_refused(monkeypatch):
+    from jarvis.core.errors import ConfigError
+
+    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config(chunk_tokens=100_000))
+    with pytest.raises(ConfigError, match=r"reads at most \d+ tokens"):
+        build_text_documents("Some text.", "note", "local")
+
+
+# ── Large indexes ──────────────────────────────────────────────────────────────
+
+def test_a_whole_index_fetch_survives_past_sqlite_s_parameter_limit(tmp_path):
+    """
+    SQLite refuses a query with more than 32,766 parameters, so fetching an
+    index of about 33,000 chunks in one request failed, and with it every
+    search and sync. That is roughly 1,000 papers. get_all fetches in pages.
+    Tiny made-up vectors keep this fast: no model is involved.
+    """
+    import chromadb
+
+    from jarvis.kb.store import _chroma_settings, get_all
+
+    client = chromadb.PersistentClient(path=str(tmp_path / "rag"), settings=_chroma_settings())
+    collection = client.create_collection("big")
+    total = 33_000
+    for start in range(0, total, 5_000):
+        ids = [f"chunk-{n}" for n in range(start, min(start + 5_000, total))]
+        collection.add(
+            ids=ids,
+            embeddings=[[float(n % 7), 1.0] for n in range(len(ids))],
+            documents=["text"] * len(ids),
+            metadatas=[{"doc_type": "paper"}] * len(ids),
+        )
+
+    everything = get_all(collection, include=["documents", "metadatas"])
+    assert len(everything["ids"]) == total == len(set(everything["ids"]))
+    assert len(everything["documents"]) == len(everything["metadatas"]) == total
+
+    papers = get_all(collection, where={"doc_type": {"$eq": "paper"}}, include=[])
+    assert len(papers["ids"]) == total and papers["metadatas"] == []
+
+
+def test_get_all_stitches_pages_together(store, monkeypatch):
+    """With a tiny page size, a search still sees every chunk in the pool."""
+    monkeypatch.setattr("jarvis.kb.store._PAGE_SIZE", 2)
+    for n in range(5):
+        index_text(content=f"Note number {n} about protein folding.", doc_type="note",
+                   source=f"n{n}", store=store)
+    from jarvis.kb.store import get_all
+
+    assert len(get_all(store._collection, include=["documents"])["documents"]) == 5
+    results = search("protein folding", n_results=5, store=store, rerank=False)
+    assert {doc.metadata["source"] for doc in results} == {f"n{n}" for n in range(5)}

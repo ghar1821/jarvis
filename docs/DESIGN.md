@@ -87,7 +87,7 @@ Three invariants shape everything below:
 | `langchain-chroma` | LangChain wrapper over ChromaDB |
 | `langchain-huggingface` | HuggingFace embeddings via LangChain |
 | `langchain-text-splitters` | Section-aware chunking (`MarkdownHeaderTextSplitter` + `RecursiveCharacterTextSplitter`) |
-| `sentence-transformers` | Local embedding model (`BAAI/bge-small-en-v1.5`) and cross-encoder reranker |
+| `sentence-transformers` | Local embedding model (`ibm-granite/granite-embedding-small-english-r2`) and the optional cross-encoder re-ranker |
 | `rank-bm25` | Keyword (BM25) half of hybrid retrieval |
 | `pymupdf4llm` | Fast rule-based PDF → Markdown |
 | `pymupdf` | PDF annotations, embedded metadata, DOI extraction |
@@ -151,12 +151,12 @@ same values, which is why a file beats environment variables in practice.
 | `[kb] papers_dir` | unset | `PAPERS_DIR` | Folder of PDFs (recursive). Unset means no papers |
 | `[kb] sync_minutes` | `30` | — | Minutes between `kb serve` sync passes (≥ 1) |
 | `[rag] rag_dir` | `~/.jarvis/rag` | — | Index location |
-| `[rag] embed_model` | `BAAI/bge-small-en-v1.5` | — | Embedding model (changing it needs `kb rebuild`) |
-| `[rag] query_prefix` | BGE search instruction | — | Prepended to queries only; `""` disables |
-| `[rag] chunk_size` / `chunk_overlap` | `1024` / `128` | — | Characters per chunk / overlap |
-| `[rag] rerank_model` | `cross-encoder/ms-marco-MiniLM-L6-v2` | — | Cross-encoder reranker; `""` disables re-ranking |
+| `[rag] embed_model` | `ibm-granite/granite-embedding-small-english-r2` | — | Embedding model (changing it needs `kb rebuild`). See "Choosing the models" |
+| `[rag] query_prefix` | `""` | — | Instruction prepended to queries only, for models trained with one (BGE: `"Represent this sentence for searching relevant passages: "`) |
+| `[rag] chunk_tokens` / `chunk_overlap_tokens` | `256` / `32` | — | Chunk length and overlap in the embedding model's tokens. Above the model's limit is an error. Replaces the old character-based `chunk_size` / `chunk_overlap`, which are now reported as unknown |
+| `[rag] rerank_model` | `""` (off) | — | Cross-encoder re-ranker. Off by default; see "Choosing the models" |
 | `[rag] rerank_top_n` | `25` | — | Candidates fetched before re-ranking |
-| `[rag] hybrid` | `true` | — | Dense + BM25 fused by reciprocal rank fusion; `false` is dense-only. Must be a TOML boolean: a quoted `"false"` is an error, not true |
+| `[rag] hybrid` | `false` | — | `true` adds BM25 keyword search, fused by reciprocal rank fusion. Must be a TOML boolean: a quoted `"false"` is an error, not true |
 | `[rag] server_port` | `8321` | — | Chroma server port, always on 127.0.0.1 |
 
 **Unknown settings are named, not guessed at.** Any section or key jarvis does
@@ -419,30 +419,32 @@ highlights, never an old entry deleted for a replacement that never arrived.
 
 ## Retrieval pipeline — `jarvis/kb/store.py`
 
-A query flows through four stages, all local — no data leaves the machine.
+A query flows through up to four stages, all local — no data leaves the
+machine. By default only the dense search runs. Keyword search (§2) and
+re-ranking (§3) are options, off by default because they did not pay for
+themselves in the benchmark (see "Choosing the models" below).
 
 ```
-INDEXING (§1-2)
+INDEXING (§1)
   a vault note, or a PDF from papers_dir
         │
-        ├─ chunk ──────────────────► chroma.sqlite3   text + metadata
-        │                                             (the data)
-        └─ embed_model (BAAI) ─────► HNSW *.bin       the vectors
-                                                      (derived — rebuildable)
+        ├─ chunk (in model tokens) ─► chroma.sqlite3   text + metadata
+        │                                              (the data)
+        └─ embed_model (Granite) ───► HNSW *.bin       the vectors
+                                                       (derived — rebuildable)
 
 RETRIEVAL (§2-3)
   query
     │
     ├─ embed_model embeds it ─► HNSW nearest neighbours ─► ranking A  semantic
     │
-    └─ BM25, built in memory over the same
-       filtered pool ──────────────────────────────────► ranking B  keyword
+    └─ [hybrid = true only] BM25, built in memory over
+       the same filtered pool ─────────────────────────► ranking B  keyword
                                        │
-                    reciprocal rank fusion of A and B
+                 reciprocal rank fusion of A and B (when hybrid)
                                        │
-                            rerank_top_n candidates (25)
-                                       │
-              rerank_model (cross-encoder) reads (query, chunk TEXT)
+                 [rerank_model set only] rerank_top_n candidates (25),
+                 re-scored by the cross-encoder reading (query, chunk TEXT)
                                        │
                                  top n_results
 ```
@@ -457,8 +459,15 @@ Two things that are easy to get backwards:
   see stage 3.
 
 **1. Chunking, at index time.** `build_text_documents` splits content on markdown
-headers (`MarkdownHeaderTextSplitter`) and then by size
-(`RecursiveCharacterTextSplitter`). Each chunk stores its `chunk_index` and a
+headers (`MarkdownHeaderTextSplitter`) and then by size, measured in the
+embedding model's own tokens (`RecursiveCharacterTextSplitter.
+from_huggingface_tokenizer`, `chunk_tokens` = 256, `chunk_overlap_tokens` =
+32). Counting tokens rather than characters matters because the model reads
+at most `max_seq_length` tokens and silently ignores the rest. With
+character counts, a dense chunk such as a converted table ran past the limit
+and its end was never embedded. Every chunk's budget is also reduced by the
+header and breadcrumb put in front of it (see below), so the whole embedded
+text always fits. Each chunk stores its `chunk_index` and a
 `section` breadcrumb, and the breadcrumb is prepended to the embedded text so
 a query naming both the document topic and a section can match. Headerless
 content passes through as a single unlabelled section. When the caller passes
@@ -467,28 +476,37 @@ content passes through as a single unlabelled section. When the caller passes
 chunk, not just the first, so an author-name or title-word query can match
 any chunk of a long paper.
 
-**2. Hybrid retrieval.** Gated by `[rag] hybrid` (default `true`). When
-enabled, `_hybrid_search` fetches the ChromaDB candidate pool filtered by
+**2. Hybrid retrieval (optional).** Gated by `[rag] hybrid`, default
+`false`. When enabled, `_hybrid_search` fetches the ChromaDB candidate pool filtered by
 `doc_type` and any record filters first, then ranks it two ways over that same filtered
-pool: dense (the query embedded with a BGE-style model, `embed_model`,
-prefixed by `query_prefix` on the query side only) and sparse (a BM25 index
+pool: dense (the query embedded with `embed_model`, prefixed by
+`query_prefix` on the query side only, for models that want one) and sparse (a BM25 index
 rebuilt fresh per query, via `rank-bm25` — held in memory only, so unlike the
 HNSW index there is nothing here to persist or corrupt). The sparse half
-earns its place on exact tokens: a query like `LoRA` or `Dr. Tanaka` is
-where a vector model drifts to topically similar text that never contains
-the string, and BM25 catches the literal match. The two rankings are fused by
+was meant for exact tokens: a query like `LoRA` or `Dr. Tanaka`, where a
+vector model can drift to topically similar text that never contains the
+string. With the current embedder that case is already handled (it gets all
+of the golden set's acronym and author queries right on its own), and on the
+benchmarks hybrid lowered quality. It is also slow on a big index: the pool is
+fetched and the BM25 index rebuilt on every query, about 45 ms per 1,000
+chunks, so over a second at 30,000. The two rankings are fused by
 reciprocal rank fusion (`_reciprocal_rank_fusion`, `c=60`, identity by chunk
 id): an id's score is the sum of `1/(c+rank)` across whichever ranking(s) it
 appears in. Because the sparse index and the dense query both operate on the
-already-filtered pool, privacy holds by construction — no id outside the
-filtered pool can ever be scored or returned. Setting `hybrid = false` skips
-straight to plain `similarity_search`, reproducing the pre-hybrid pipeline
-byte-for-byte.
+already-filtered pool, filters hold by construction — no id outside the
+filtered pool can ever be scored or returned. With `hybrid = false` (the
+default) search goes straight to plain `similarity_search`.
 
-**3. Re-ranking.** A cross-encoder (`rerank_model`) scores each `(query,
-chunk)` pair jointly and reorders the dense or fused candidates, returning
-the top `n_results`. It runs **after** the metadata filters, so it never
-widens what a query can return; set `rerank_model = ""` to disable it.
+Whole-index fetches, such as this pool, go through `get_all()`, which reads in
+pages of 5,000 records. A single fetch with metadata fails once an index
+passes about 32,700 chunks (roughly 1,000 papers), because SQLite refuses a
+query with more than 32,766 parameters.
+
+**3. Re-ranking (optional).** Off by default (`rerank_model = ""`). When set,
+a cross-encoder scores each `(query, chunk)` pair jointly and reorders the
+dense or fused candidates, returning the top `n_results`. It runs **after**
+the metadata filters, so it never widens what a query can return. It only
+runs when `n_results` is smaller than `rerank_top_n`.
 
 The two-stage shape is forced by the difference between the models.
 `embed_model` is a **bi-encoder**: query and document are embedded
@@ -543,6 +561,117 @@ silently comparing vectors from two incompatible embedding spaces. The fix is
 `uv run kb rebuild`, which re-indexes everything from the files under the
 new model into a fresh collection and swaps it in.
 
+### Which device the models run on
+
+`pick_device()` (`store.py`) chooses where the models run. Both the embedder
+and any re-ranker go there, in this order:
+
+1. **`cuda`:** this is PyTorch's name for NVIDIA and also for AMD. The ROCm
+   build of PyTorch exposes AMD GPUs through the same `torch.cuda` API. The
+   log line names the real vendor ("AMD GPU (ROCm 7.2): …"), so it is clear
+   that "cuda" does not mean NVIDIA only.
+2. **`xpu`:** Intel GPUs.
+3. **`mps`:** Apple Silicon.
+4. **CPU:** with a warning, because indexing and search are much slower
+   there.
+
+`kb serve` logs the device at start-up.
+
+A GPU only shows up with a matching PyTorch build. PyPI's default `torch` has
+MPS on macOS and CUDA on Linux, but not ROCm or XPU. So `pyproject.toml`
+offers two mutually exclusive extras. Each points `torch`, and the few
+packages that must come from the same index, at the right package index
+through `[tool.uv.sources]`:
+
+- **`uv sync --extra rocm`** (AMD):
+  - Linux: pytorch.org's ROCm 7.2 index.
+  - Windows: AMD's own ROCm wheels, listed as a `flat` index, for Radeon RX
+    7000/9000 and Ryzen AI, Python 3.12 only.
+- **`uv sync --extra xpu`** (Intel): pytorch.org's XPU index.
+
+The rest are not covered. These are AMD GPUs outside ROCm's support list,
+such as older Radeons on Windows. DirectML could reach them through ONNX
+Runtime, but Microsoft has put it in maintenance-only mode, and
+sentence-transformers does not support it as a backend. Those machines run on
+the CPU. The index URLs and ROCm version change with each PyTorch release;
+check them against PyTorch's and AMD's install pages when bumping torch.
+
+### Choosing the models
+
+The defaults (Granite small R2 embedder, dense search, no re-ranker, 256-token
+chunks) were chosen by benchmark in November 2026. They replaced
+`BAAI/bge-small-en-v1.5` with hybrid search and the
+`ms-marco-MiniLM-L6-v2` re-ranker.
+
+**Method.** jarvis's own pipeline (`build_text_documents`, `commit_documents`,
+`search`) was run on public BEIR datasets close to what jarvis indexes:
+
+- **SciFact:** 300 scientific claims → 5,183 abstracts.
+- **NFCorpus:** 323 plain-language medical questions → 3,633 papers.
+
+Each document was indexed as a paper with its title as `embed_header`. The
+returned chunks were collapsed to documents by `source`. Scores are nDCG@10
+on the top 10. Latency is the wall clock of one `search()` call (median and
+p95 over all queries, after warm-up), on an M3 Max using its GPU (MPS).
+
+The scoring was checked first: bge-small, dense, with whole documents,
+reproduced the published MTEB scores (0.713 SciFact, 0.342 NFCorpus). The
+blog post [Choosing the embedding model](blog/posts/choosing-the-embedding-model.md)
+has every result, and the code to rerun the benchmark is next to it in
+`docs/blog/posts/embedding-benchmark/`.
+
+**Embedders** (dense search, no re-ranker, 256-token chunks):
+
+| model | params | download | SciFact | NFCorpus | indexing chunks/s |
+|---|---|---|---|---|---|
+| bge-small-en-v1.5 (old default) | 33M | 135 MB | 0.704 | 0.323 | 212 |
+| bge-base-en-v1.5 | 109M | 439 MB | 0.736 | 0.341 | 105 |
+| **granite-embedding-small-english-r2** | 48M | 99 MB | 0.743 | 0.336 | 154 |
+| granite-embedding-english-r2 | 149M | 302 MB | 0.751 | 0.340 | 60 |
+| Qwen3-Embedding-0.6B | 596M | 1.2 GB | 0.699 | 0.329 | 14 |
+
+**Search modes** (granite small, SciFact / NFCorpus nDCG@10, p95):
+
+| mode | SciFact | NFCorpus | p95 |
+|---|---|---|---|
+| **dense** | 0.743 | 0.336 | ~40–65 ms |
+| dense + MiniLM-L6 re-ranker (old) | 0.728 | 0.336 | ~140 ms |
+| hybrid | 0.701 | 0.329 | ~400–500 ms |
+| hybrid + MiniLM-L6 (old default pipeline) | 0.709 | 0.333 | ~490–630 ms |
+
+**Re-rankers** on granite small (SciFact / NFCorpus, p95 on SciFact):
+
+- **No gain:** ms-marco-MiniLM-L6 and L12, bge-reranker-base and
+  mxbai-rerank-base-v1 all scored at or below no re-ranker on average.
+- **gte-reranker-modernbert-base:** the only clear gain (0.757 / 0.346), but a
+  p95 of 641 ms.
+- **bge-reranker-v2-m3:** 0.753 / 0.339, with a p95 of 1.5 s.
+
+**Decision rule.** Among the configurations with a search p95 under 0.5 s,
+take the cheapest one within 0.01 nDCG@10 of the best, averaged over both
+datasets:
+
+- Granite small, dense, no re-ranker averages 0.539.
+- Granite R2 averages 0.546. That is within 0.01, but it costs 2.5 times as
+  much to index, so the smaller model wins.
+- Every re-ranker fast enough to fit the budget lowered the score.
+
+**What else the benchmark showed:**
+
+- Search cost barely depends on the embedder: dense search at 30,000 chunks
+  takes 56–68 ms for every model tested.
+- Chunking by tokens instead of characters raised nDCG@10 slightly (+0.003
+  to +0.009) and made about 10% fewer chunks.
+- Qwen3 was too slow to index for its quality.
+- EmbeddingGemma was not tested, because its download requires every user to
+  accept a licence first.
+
+**Caveats.** BEIR measures paper retrieval, not personal notes. The
+`tests/test_retrieval_quality.py` golden set covers notes, acronyms and author
+names, and the new default gets all 23 of its queries right with dense search
+alone. Absolute timings will differ on other GPUs; the ranking of the
+options should not.
+
 ### Deferred retrieval improvements
 
 These were designed but intentionally not built, to keep the retrieval stack
@@ -550,7 +679,7 @@ simple. Each has a concrete trigger for revisiting, so the decision has a
 paper trail. The `tests/test_retrieval_quality.py` golden set is the
 instrument that makes the triggers observable.
 
-- **Better embedding/rerank models.** *Trigger:* hybrid BM25+RRF (above) isn't enough — the golden set's harder queries still regress. *Sketch:* both are drop-in config changes — `embed_model = "BAAI/bge-base-en-v1.5"` or `bge-large` (requires a `uv run kb rebuild`) and `rerank_model = "BAAI/bge-reranker-v2-m3"`.
+- **A stronger re-ranker.** *Trigger:* faster cross-encoders, or users who accept searches of about 0.6 s. *Sketch:* `rerank_model = "Alibaba-NLP/gte-reranker-modernbert-base"` gave the only clear gain in the benchmark (+0.014 nDCG@10 on SciFact) but has a p95 of 641 ms on an M3 Max.
 - **Multi-query expansion.** *Trigger:* evidence that pre-rerank recall@`rerank_top_n` is the bottleneck. *Why deferred:* needs an LLM call per search, and jarvis makes none; the MCP client already reformulates queries across tool calls.
 - **MMR (diversity re-ranking).** *Trigger:* top results dominated by near-duplicate chunks of one document. *Why deferred:* conflicts with cross-encoder ordering; the cheaper first fix would be a per-source cap applied after re-ranking.
 - **Score thresholds.** *Why deferred:* cosine scores are poorly calibrated and corpus-dependent, and the reranker already sinks irrelevant results. Revisit only if junk results demonstrably pollute answers.

@@ -29,7 +29,7 @@ def test_defaults_when_no_config_file(tmp_path):
     cfg = load_config(tmp_path / "missing.toml")
     assert cfg == Config()
     assert cfg.papers_dir is None
-    assert cfg.sync_minutes == 30 and cfg.hybrid is True
+    assert cfg.sync_minutes == 30 and cfg.hybrid is False and cfg.rerank_model == ""
 
 
 def test_kb_and_rag_sections_are_read(tmp_path):
@@ -99,6 +99,17 @@ figure_captions = true
     assert "[auth] in" in captured.err
     assert "[rag] figure_captions" in captured.err
     assert "sk-ant-should-never-be-printed" not in captured.err
+
+
+def test_the_old_character_chunk_settings_are_reported(tmp_path, capsys):
+    """
+    chunk_size and chunk_overlap counted characters. Their replacements count
+    tokens, so the old values are not carried over: they are named as unknown.
+    """
+    cfg = load_config(_write(tmp_path, "[rag]\nchunk_size = 1024\nchunk_overlap = 128\n"))
+    err = capsys.readouterr().err
+    assert "[rag] chunk_size" in err and "[rag] chunk_overlap" in err
+    assert cfg.chunk_tokens == Config().chunk_tokens
 
 
 def test_a_quoted_boolean_is_an_error_not_true(tmp_path):

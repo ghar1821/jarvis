@@ -25,13 +25,27 @@ Full documentation: **<https://ghar1821.github.io/jarvis/>**
   neither: `curl -LsSf https://astral.sh/uv/install.sh | sh`, then
   `uv python install 3.12`.
 - An MCP client, such as Claude Desktop or Google Antigravity.
+- A GPU. The embedding models run on it, and they are much slower on the CPU.
+  Apple Silicon, NVIDIA, AMD and Intel GPUs all work.
 
 ### 1. Install
 
 ```bash
 git clone <repo-url> jarvis && cd jarvis
-uv sync
+uv sync                  # Mac (Apple Silicon) or NVIDIA
+uv sync --extra rocm     # AMD
+uv sync --extra xpu      # Intel
 ```
+
+AMD and Intel need their own build of PyTorch, which the extra installs. For
+AMD that means ROCm:
+
+- **Linux:** any GPU on [ROCm's support list](https://rocm.docs.amd.com/projects/install-on-linux/en/latest/reference/system-requirements.html).
+- **Windows:** Radeon RX 7000/9000 and Ryzen AI chips, with Python 3.12 only
+  (see [AMD's list](https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/docs/compatibility/compatibilityrad/windows/windows_compatibility.html)).
+
+On other AMD GPUs, jarvis runs on the CPU, more slowly. `kb serve`'s log says
+which device the models run on.
 
 ### 2. Write the config
 
@@ -62,7 +76,8 @@ uv run kb serve
 
 Leave it running in its own terminal or a tmux pane. It runs the search index
 and re-syncs both folders every 30 minutes. The first start downloads and
-caches the embedding model (`BAAI/bge-small-en-v1.5`), then indexes everything.
+caches the embedding model (`ibm-granite/granite-embedding-small-english-r2`,
+about 100 MB), then indexes everything.
 `uv run kb doctor` checks it's healthy, and `uv run kb status` shows the last
 sync.
 
@@ -301,6 +316,17 @@ jarvis refuses to use it and says so. To upgrade:
 
 Old `~/.jarvis/sessions/`, `~/.jarvis/drafts/` and `~/.jarvis/prompts/`
 folders are left untouched. Delete them yourself if you don't need them.
+
+**The default embedding model changed** (from `BAAI/bge-small-en-v1.5` to
+`ibm-granite/granite-embedding-small-english-r2`). This scores better on
+scientific papers and keeps searches fast; see
+[docs/DESIGN.md](docs/DESIGN.md#choosing-the-models) for the numbers. An
+index built with the old model needs the same rebuild as above, and jarvis
+says so until it is done. Keyword (hybrid) search and re-ranking are now off
+by default. If your config sets `chunk_size`, `chunk_overlap`,
+`embed_model`, `query_prefix`, `rerank_model` or `hybrid`, it overrides the
+new defaults. Delete those lines to use them. Chunk sizes are now
+`chunk_tokens` and `chunk_overlap_tokens`, counted in tokens.
 
 ---
 

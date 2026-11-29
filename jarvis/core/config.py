@@ -15,14 +15,13 @@ Example ~/.jarvis/config.toml:
 
     [rag]
     rag_dir = "~/.jarvis/rag"
-    embed_model = "BAAI/bge-small-en-v1.5"
-    # Query-side instruction prefix for BGE-style models; "" to disable
-    query_prefix = "Represent this sentence for searching relevant passages: "
-    chunk_size = 1024
-    chunk_overlap = 128
-    rerank_model = "cross-encoder/ms-marco-MiniLM-L6-v2"   # "" to disable re-ranking
+    embed_model = "ibm-granite/granite-embedding-small-english-r2"
+    query_prefix = ""                  # query-side instruction, for models that want one
+    chunk_tokens = 256                 # in the embedding model's tokens
+    chunk_overlap_tokens = 32
+    rerank_model = ""                  # a cross-encoder name turns re-ranking on
     rerank_top_n = 25
-    hybrid = true
+    hybrid = false                     # true adds BM25 keyword search to the dense search
     server_port = 8321           # `kb serve` listens here, on 127.0.0.1 only
 
 jarvis has no API keys and makes no LLM calls: the MCP client does all of
@@ -60,30 +59,37 @@ class Config:
 
     # ── Retrieval ─────────────────────────────────────────────────────────────
     rag_dir: Path = field(default_factory=lambda: Path("~/.jarvis/rag").expanduser())
-    embed_model: str = "BAAI/bge-small-en-v1.5"
-    # Instruction prepended to queries (not documents) before embedding. BGE-style
-    # models are trained with this asymmetric prefix; empty string disables it.
-    query_prefix: str = "Represent this sentence for searching relevant passages: "
-    chunk_size: int = 1024
-    chunk_overlap: int = 128
+    # Chosen by benchmark (docs/DESIGN.md, "Choosing the models"): the best
+    # quality for its cost on scientific retrieval, a 99 MB download.
+    embed_model: str = "ibm-granite/granite-embedding-small-english-r2"
+    # Instruction prepended to queries (not documents) before embedding. Some
+    # models are trained with one (BGE models use "Represent this sentence for
+    # searching relevant passages: "); Granite is not, so it is empty.
+    query_prefix: str = ""
+    # Chunk length and overlap, counted in the embedding model's own tokens
+    # (not characters), so no chunk is longer than the model can read.
+    chunk_tokens: int = 256
+    chunk_overlap_tokens: int = 32
     # Cross-encoder that re-ranks the top rerank_top_n candidates down to the
-    # requested number of results. Empty string disables re-ranking.
-    rerank_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
+    # requested number of results. Off by default: in the benchmark, the
+    # re-rankers fast enough to keep a search under half a second made results
+    # worse on top of this embedder, not better.
+    rerank_model: str = ""
     rerank_top_n: int = 25
-    # Hybrid dense+BM25 retrieval fused by reciprocal-rank fusion; false
-    # reproduces the dense-only pipeline exactly.
-    hybrid: bool = True
-    # Port the knowledge-base server listens on. It always binds 127.0.0.1 —
-    # Chroma's server has no authentication, so being unreachable from outside
-    # this machine is the protection, and the host is deliberately not
-    # configurable.
+    # Add BM25 keyword search to the dense search, fused by reciprocal rank.
+    # Off by default: it lowered quality on every benchmark, and its cost grows
+    # with the index (it rebuilds the keyword index on every search).
+    hybrid: bool = False
+    # Port the knowledge-base server listens on. It always binds 127.0.0.1,
+    # and the host is deliberately not configurable: being unreachable from
+    # other machines is one of the two protections, the token the other.
     server_port: int = 8321
 
 
 # Every key jarvis reads, by section. Anything else is reported as unknown.
 _KB_KEYS = {"vault_path", "papers_dir", "sync_minutes"}
 _RAG_KEYS = {
-    "rag_dir", "embed_model", "query_prefix", "chunk_size", "chunk_overlap",
+    "rag_dir", "embed_model", "query_prefix", "chunk_tokens", "chunk_overlap_tokens",
     "rerank_model", "rerank_top_n", "hybrid", "server_port",
 }
 _KNOWN_KEYS = {"kb": _KB_KEYS, "rag": _RAG_KEYS}
@@ -167,10 +173,10 @@ def load_config(config_file: Path = CONFIG_FILE) -> Config:
             cfg.embed_model = str(r["embed_model"])
         if "query_prefix" in r:
             cfg.query_prefix = str(r["query_prefix"])
-        if "chunk_size" in r:
-            cfg.chunk_size = int(r["chunk_size"])
-        if "chunk_overlap" in r:
-            cfg.chunk_overlap = int(r["chunk_overlap"])
+        if "chunk_tokens" in r:
+            cfg.chunk_tokens = int(r["chunk_tokens"])
+        if "chunk_overlap_tokens" in r:
+            cfg.chunk_overlap_tokens = int(r["chunk_overlap_tokens"])
         if "rerank_model" in r:
             cfg.rerank_model = str(r["rerank_model"])
         if "rerank_top_n" in r:

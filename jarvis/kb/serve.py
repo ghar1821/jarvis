@@ -248,9 +248,12 @@ def serve() -> None:
 
         # Open the store now: an embedding-model mismatch should stop
         # start-up loudly, not fail every sync pass.
-        from jarvis.kb.store import get_store
+        from jarvis.kb.store import get_store, pick_device
 
         get_store()
+        # Indexing runs in this process, so say where the model runs: a
+        # missing GPU build is the usual reason indexing is slow.
+        log.info("embedding model runs on: %s", pick_device()[1])
         write_status({"pid": os.getpid(), "started_at": _now()})
         log.info("syncing every %d min — Ctrl-C to stop", cfg.sync_minutes)
 

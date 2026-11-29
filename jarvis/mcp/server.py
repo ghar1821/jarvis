@@ -406,8 +406,10 @@ def has_paper(
         raise ToolError("Give at least one of doi, arxiv_id or title.")
 
     try:
-        result = _store()._collection.get(
-            where={"doc_type": {"$eq": "paper"}}, include=["metadatas"],
+        from jarvis.kb.store import get_all
+
+        result = get_all(
+            _store()._collection, where={"doc_type": {"$eq": "paper"}}, include=["metadatas"],
         )
     except Exception as exc:
         raise _kb_failure("has_paper", exc) from exc
