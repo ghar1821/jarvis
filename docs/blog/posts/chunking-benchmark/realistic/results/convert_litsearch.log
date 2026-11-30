@@ -1,0 +1,26 @@
+$ uv run --no-sync python -I <work folder>/scripts/convert_litsearch.py 4 600
+started Sun Nov 29 16:14:52 2026, 10.00 h left
+1000 PDFs in the library, 1000 still to convert, 4 at a time
+50 of 1000 done in 48 s
+100 of 1000 done in 104 s
+150 of 1000 done in 150 s
+200 of 1000 done in 197 s
+250 of 1000 done in 247 s
+300 of 1000 done in 309 s
+350 of 1000 done in 366 s
+400 of 1000 done in 434 s
+450 of 1000 done in 502 s
+500 of 1000 done in 540 s
+550 of 1000 done in 582 s
+600 of 1000 done in 618 s
+650 of 1000 done in 663 s
+700 of 1000 done in 713 s
+750 of 1000 done in 762 s
+800 of 1000 done in 819 s
+850 of 1000 done in 894 s
+900 of 1000 done in 960 s
+950 of 1000 done in 1010 s
+1000 of 1000 done in 1239 s
+done: 1000 converted, 0 failed, 15434 pages, 4293 s of conversion (0.278 s per page), 1239 s wall clock
+
+Sun Nov 29 16:35:31 2026 step finished

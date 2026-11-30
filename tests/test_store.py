@@ -708,17 +708,63 @@ def test_commit_diagnoses_stale_collection_handle_after_rebuild(store, monkeypat
 def test_embed_header_is_prepended_to_every_chunk(store):
     """
     embed_header must be part of the EMBEDDED text of every chunk, not just
-    the first — an author-name query has to be able to match any chunk of a
-    long paper, since the author's name appears in no body chunk otherwise.
+    the first, so a search on a paper's title words can match any chunk of a
+    long paper.
     """
     long_content = "Self-attention computes pairwise interactions between all tokens. " * 200
     index_text(
         content=long_content, doc_type="paper", source="header-test", store=store,
-        embed_header="A Long Paper — Jane Doe, John Smith",
+        embed_header="A Long Paper",
     )
     stored = store._collection.get(where={"source": {"$eq": "header-test"}}, include=["documents"])
     assert len(stored["documents"]) > 1, "content should have produced multiple chunks"
-    assert all(doc.startswith("A Long Paper — Jane Doe, John Smith") for doc in stored["documents"])
+    assert all(doc.startswith("A Long Paper\n") for doc in stored["documents"])
+
+
+# A converted paper: pymupdf4llm marks the title as the top heading, in bold,
+# with the author line under it.
+CONVERTED_PAPER = (
+    "# **Attention Is All You Need**\n\nAshish Vaswani, Noam Shazeer\n\n"
+    "## Introduction\n\n" + "Recurrent networks process tokens one at a time. " * 60 + "\n\n"
+    "## Model Architecture\n\n" + "Self-attention relates every pair of tokens. " * 60
+)
+
+
+def test_a_chunk_that_already_holds_the_header_does_not_get_it_twice():
+    """
+    The paper's first chunk starts with the title in its own text, so the
+    header is not put in front of it again. Every later chunk still gets it.
+    The title appears exactly once in every chunk.
+    """
+    documents = build_text_documents(CONVERTED_PAPER, "paper", "x", embed_header="Attention Is All You Need")
+    assert len(documents) > 2, "the paper should make several chunks"
+    first, *rest = [doc.page_content for doc in documents]
+    assert not first.startswith("Attention Is All You Need\n")
+    assert "Ashish Vaswani" in first
+    assert all(text.startswith("Attention Is All You Need\n") for text in rest)
+    assert all(text.lower().count("attention is all you need") == 1 for text in [first, *rest])
+
+
+def test_a_top_heading_that_repeats_the_header_is_left_out_of_the_breadcrumb():
+    """
+    The title heading is not repeated in the breadcrumb of each chunk, in the
+    embedded text or in the stored section. The headings below it are kept.
+    """
+    documents = build_text_documents(CONVERTED_PAPER, "paper", "x", embed_header="Attention Is All You Need")
+    sections = {doc.metadata["section"] for doc in documents}
+    assert "Introduction" in sections and "Model Architecture" in sections
+    assert not any("Attention Is All You Need" in section for section in sections)
+
+
+def test_a_heading_that_differs_from_the_header_stays_in_the_breadcrumb():
+    """
+    Only a heading that repeats the header is left out. For a note whose
+    header is its record summary, the note's own headings all stay.
+    """
+    note = "# Interview prep\n\n## Questions\n\nWhy this lab, and why now?\n"
+    documents = build_text_documents(note, "note", "x", embed_header="job_application · Acme Bio · applied")
+    assert documents[0].metadata["section"] == "Interview prep › Questions"
+    assert documents[0].page_content.startswith("job_application · Acme Bio · applied\nInterview prep › Questions\n")
 
 
 # ── 14. Hybrid BM25 + RRF retrieval ───────────────────────────────────────────────

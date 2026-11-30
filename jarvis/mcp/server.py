@@ -187,7 +187,7 @@ def search_kb(
     fields: dict[str, str] | None = None,
 ) -> str:
     """
-    Semantic and keyword search over the user's notes and papers.
+    Search the user's notes and papers by meaning.
 
     kinds picks what to search: "notes" (Obsidian vault) and/or "papers";
     both when omitted. n_results is capped at 20. category, status and entity

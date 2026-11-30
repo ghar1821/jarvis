@@ -1,0 +1,23 @@
+{
+  "embed_model": "mixedbread-ai/mxbai-embed-large-v1",
+  "query_prefix": "Represent this sentence for searching relevant passages: ",
+  "chunks": 30000,
+  "base_chunks": 8998,
+  "device": "mps:0",
+  "embed_query_ms": {
+    "median": 13.052541471552104,
+    "p95": 33.74154202174395
+  },
+  "dense_search_ms": {
+    "median": 61.79960450390354,
+    "p95": 65.07383298594505
+  },
+  "dense_minilm_search_ms": {
+    "median": 142.04802102176473,
+    "p95": 169.8537499178201
+  },
+  "hybrid_search_ms": {
+    "median": 1526.714457955677,
+    "p95": 1595.7343749469146
+  }
+}

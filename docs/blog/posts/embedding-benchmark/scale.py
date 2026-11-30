@@ -63,7 +63,13 @@ def main() -> None:
     parser.add_argument("--embed-model", default=Config().embed_model)
     parser.add_argument("--size", type=int, default=30_000, help="How many chunks the index should hold.")
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument(
+        "--query-prefix", default=None,
+        help="Instruction put before every query. By default it is the one benchmark.py would pick for the model.",
+    )
     args = parser.parse_args()
+    if args.query_prefix is None:
+        args.query_prefix = default_query_prefix(args.embed_model)
 
     corpus = datasets.load_dataset("mteb/scifact", "corpus", split="corpus")
     queries = [row["text"] for row in datasets.load_dataset("mteb/scifact", "queries", split="queries")]
@@ -72,7 +78,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="jarvis-scale-") as tmp:
         config = Config(
             embed_model=args.embed_model,
-            query_prefix=default_query_prefix(args.embed_model),
+            query_prefix=args.query_prefix,
             rerank_model=MINILM_RERANKER,
             hybrid=False,
             rag_dir=Path(tmp),
@@ -142,6 +148,7 @@ def main() -> None:
 
     result = {
         "embed_model": args.embed_model,
+        "query_prefix": args.query_prefix,
         "chunks": index_size,
         "base_chunks": len(base_documents),
         "device": device,

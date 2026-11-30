@@ -413,12 +413,13 @@ def test_refresh_vault_leaves_current_schema_notes_alone(store, tmp_path):
     assert refresh_vault(vault, store) == (0, 0, 0)
 
 
-def test_metadata_key_and_value_counts_expose_the_user_ontology(store, tmp_path):
+def test_a_mistyped_frontmatter_key_shows_up_as_a_custom_key_of_one_note(store, tmp_path):
     """
-    `kb schema` exists so a typo in a status ("stauts") shows up as its own key
-    rather than silently never matching a filter.
+    A typo in a key ("stauts") becomes a custom key of its own, which
+    `kb doctor` lists because only one note uses it. The real status values
+    stay countable on their own.
     """
-    from jarvis.kb.store import metadata_key_counts, metadata_value_counts
+    from jarvis.kb.store import custom_key_notes, metadata_value_counts
 
     vault = tmp_path / "vault"
     index_vault_file(
@@ -428,9 +429,8 @@ def test_metadata_key_and_value_counts_expose_the_user_ontology(store, tmp_path)
         _write_record(vault, "b.md", "type: job_application\nstauts: applied", "# B\n\nBody."),
         vault, store)
 
-    keys = metadata_key_counts(store)
-    assert keys["category"] >= 2
-    assert "x_stauts" in keys  # the typo is visible, not silently ignored
+    # The typo is visible, with the one note that has it, not silently ignored.
+    assert custom_key_notes(store) == {"x_stauts": ["b.md"]}
 
     statuses = metadata_value_counts("status", store)
     assert set(statuses) == {"rejected"}
@@ -605,6 +605,35 @@ def test_highlights_survive_a_pdf_with_no_text_layer(tmp_path, store):
     assert [m["annotation_kind"] for m in metadatas] == ["comment"]
 
 
+def test_a_papers_reference_list_is_not_indexed(tmp_path, store):
+    """
+    The paper's own text is indexed, but its reference list is not. This runs
+    the real PDF conversion, so it also checks the form pymupdf4llm gives the
+    heading.
+    """
+    papers = tmp_path / "papers"
+    papers.mkdir()
+    pdf = papers / "paper.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page()
+    lines = [
+        ("Introduction", 16, "hebo"),
+        ("Spiking neurons encode stimulus timing in the barrel cortex.", 11, "helv"),
+        ("References", 16, "hebo"),
+        ("[1] A. Author. Grid cells in the entorhinal cortex. Nature, 2005.", 11, "helv"),
+    ]
+    for line_number, (text, size, font) in enumerate(lines):
+        page.insert_text((72, 72 + 30 * line_number), text, fontsize=size, fontname=font)
+    doc.save(pdf)
+    doc.close()
+
+    refresh_papers(papers, store)
+    indexed = store._collection.get(where={"source": {"$eq": pdf.as_uri()}}, include=["documents"])
+    text = "\n".join(indexed["documents"])
+    assert "barrel cortex" in text
+    assert "entorhinal" not in text
+
+
 def test_paper_metadata_comes_from_crossref_when_a_doi_is_printed(tmp_path, store, monkeypatch):
     """
     A DOI on the first page is looked up on Crossref for the canonical title
@@ -626,6 +655,28 @@ def test_paper_metadata_comes_from_crossref_when_a_doi_is_printed(tmp_path, stor
     _, metadatas = _chunks(store, source=pdf.as_uri())
     assert {m["title"] for m in metadatas} == {"Deep Phenotyping of Immune Cells"}
     assert {m["doi"] for m in metadatas} == {"10.1038/s41586-020-1234-5"}
+
+
+def test_a_paper_is_embedded_with_its_title_but_not_its_authors(tmp_path, store, monkeypatch):
+    """
+    Every body chunk of a paper is embedded with the title in front, once.
+    The authors are stored as metadata but not added to the embedded text: a
+    real PDF prints them in its first chunk, which is enough to find the paper.
+    """
+    monkeypatch.setattr(
+        "jarvis.kb.metadata.crossref_lookup",
+        lambda doi: {"title": "Deep Phenotyping of Immune Cells", "authors": "Ada Lovelace, Alan Turing"},
+    )
+    papers = tmp_path / "papers"
+    pdf = _write_pdf(papers / "x.pdf", "doi: 10.1038/s41586-020-1234-5. Cytometry results.")
+
+    refresh_papers(papers, store)
+
+    stored = store._collection.get(where={"source": {"$eq": pdf.as_uri()}}, include=["documents", "metadatas"])
+    assert stored["documents"], "the paper should have been indexed"
+    assert all(text.startswith("Deep Phenotyping of Immune Cells\n") for text in stored["documents"])
+    assert not any("Lovelace" in text for text in stored["documents"])
+    assert {m["authors"] for m in stored["metadatas"]} == {"Ada Lovelace, Alan Turing"}
 
 
 def test_arxiv_preprint_records_its_id_and_real_title(tmp_path, store, monkeypatch):

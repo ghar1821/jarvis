@@ -1,0 +1,10 @@
+convert_litsearch: skipped (already finished)
+litsearch_ABF: done
+qasper_ABF: done
+beir_scifact_title: done
+beir_scifact_none: done
+beir_nfcorpus_title: done
+beir_nfcorpus_none: done
+litsearch_CDE: done
+qasper_CDE: done
+summary written to results/summary.md

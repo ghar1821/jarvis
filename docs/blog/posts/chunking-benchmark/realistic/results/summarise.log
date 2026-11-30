@@ -1,0 +1,108 @@
+
+## LitSearch
+
+1000 papers; 478 queries with at least one target in the library, 465 with all targets in the library (the main set, scored below).
+
+| variant | chunks | recall@5 | recall@10 | any target in top 10 | MRR@10 | index time (s) | search p95 (ms, 10 / 200 chunks) |
+|---|---|---|---|---|---|---|---|
+| A (current: title — authors, then breadcrumb) | 77036 | 0.843 | 0.897 | 0.901 | 0.737 | 665 | 34 / 19 |
+| B (nothing in front) | 77036 | 0.820 | 0.894 | 0.901 | 0.733 | 424 | 19 / 19 |
+| C (title only) | 77036 | 0.840 | 0.909 | 0.916 | 0.742 | 480 | 25 / 18 |
+| D (breadcrumb only, without a heading that repeats the title) | 77036 | 0.841 | 0.895 | 0.903 | 0.733 | 480 | 19 / 19 |
+| E (title, then breadcrumb without a heading that repeats the title) | 77036 | 0.858 | 0.926 | 0.933 | 0.755 | 519 | 19 / 18 |
+| F (nothing in front, plus one card chunk per paper (title, authors, abstract from the Markdown)) | 78036 | 0.823 | 0.894 | 0.901 | 0.736 | 433 | 18 / 19 |
+
+Difference from A (queries resampled):
+
+| variant | recall@5 | recall@10 | any@10 | mrr@10 |
+|---|---|---|---|---|
+| B | -0.023 [-0.054, +0.010] | -0.003 [-0.031, +0.023] | +0.000 [-0.028, +0.026] | -0.005 [-0.033, +0.024] |
+| C | -0.003 [-0.026, +0.019] | +0.012 [-0.008, +0.031] | +0.015 [-0.004, +0.034] | +0.005 [-0.009, +0.020] |
+| D | -0.002 [-0.032, +0.028] | -0.002 [-0.029, +0.025] | +0.002 [-0.024, +0.028] | -0.004 [-0.033, +0.025] |
+| E | +0.015 [-0.005, +0.035] | +0.029 [+0.010, +0.049]* | +0.032 [+0.013, +0.052]* | +0.018 [+0.003, +0.034]* |
+| F | -0.020 [-0.051, +0.011] | -0.003 [-0.031, +0.023] | +0.000 [-0.028, +0.026] | -0.001 [-0.029, +0.028] |
+
+recall@10 by kind of query (value, and difference from A):
+
+| variant | broad (specificity 0) (n=123) | specific (specificity 1) (n=342) | from inline citations (n=271) | written by authors (n=194) |
+|---|---|---|---|---|
+| A | 0.837 | 0.918 | 0.886 | 0.912 |
+| B | 0.821 -0.016 [-0.081, +0.045] | 0.920 +0.001 [-0.026, +0.028] | 0.843 -0.042 [-0.079, -0.007]* | 0.964 +0.052 [+0.015, +0.088]* |
+| C | 0.854 +0.016 [-0.033, +0.069] | 0.928 +0.010 [-0.009, +0.031] | 0.899 +0.013 [-0.009, +0.035] | 0.923 +0.010 [-0.026, +0.046] |
+| D | 0.821 -0.016 [-0.085, +0.049] | 0.921 +0.003 [-0.025, +0.029] | 0.849 -0.037 [-0.072, -0.002]* | 0.959 +0.046 [+0.010, +0.088]* |
+| E | 0.894 +0.057 [+0.012, +0.110]* | 0.937 +0.019 [-0.001, +0.038] | 0.910 +0.024 [+0.004, +0.048]* | 0.948 +0.036 [+0.000, +0.072] |
+| F | 0.821 -0.016 [-0.081, +0.045] | 0.920 +0.001 [-0.026, +0.028] | 0.843 -0.042 [-0.079, -0.007]* | 0.964 +0.052 [+0.015, +0.088]* |
+
+**LitSearch library: author and title searches** (paper found in the top 10, and MRR@10; difference from A, papers resampled)
+
+| variant | name_title hit@10 / MRR | surname_topic hit@10 / MRR | authors hit@10 / MRR | title hit@10 / MRR |
+|---|---|---|---|---|
+| A | 0.940 / 0.939 | 0.968 / 0.954 | 0.140 / 0.095 | 1.000 / 1.000 |
+| B | 0.977 / 0.960 | 0.961 / 0.911 | 0.197 / 0.141 | 1.000 / 0.993 |
+| C | 0.967 / 0.965 | 0.981 / 0.954 | 0.070 / 0.038 | 1.000 / 1.000 |
+| D | 0.977 / 0.966 | 0.966 / 0.922 | 0.253 / 0.190 | 1.000 / 0.988 |
+| E | 0.968 / 0.966 | 0.969 / 0.948 | 0.066 / 0.040 | 1.000 / 1.000 |
+| F | 0.979 / 0.965 | 0.963 / 0.914 | 0.197 / 0.141 | 1.000 / 0.999 |
+
+| variant | name_title hit@10 vs A | surname_topic hit@10 vs A | authors hit@10 vs A | title hit@10 vs A |
+|---|---|---|---|---|
+| B | +0.037 [+0.022, +0.053]* | -0.007 [-0.020, +0.007] | +0.057 [+0.027, +0.089]* | +0.000 [+0.000, +0.000] |
+| C | +0.027 [+0.013, +0.042]* | +0.013 [+0.002, +0.024]* | -0.070 [-0.092, -0.046]* | +0.000 [+0.000, +0.000] |
+| D | +0.037 [+0.023, +0.053]* | -0.002 [-0.015, +0.011] | +0.113 [+0.080, +0.146]* | +0.000 [+0.000, +0.000] |
+| E | +0.028 [+0.014, +0.042]* | +0.001 [-0.010, +0.012] | -0.074 [-0.096, -0.050]* | +0.000 [+0.000, +0.000] |
+| F | +0.039 [+0.025, +0.055]* | -0.005 [-0.018, +0.008] | +0.057 [+0.027, +0.089]* | +0.000 [+0.000, +0.000] |
+
+Example queries for one paper: name_title: "Xinya Du Ask Question Reading Comprehension"; surname_topic: "papers by Du on Neural Question Generation Reading"; authors: "Xinya Du, Junru Shao"; title: "Learning to Ask: Neural Question Generation for Reading Comprehension"
+
+## Qasper
+
+259 papers, 825 questions; 118 specific and 707 generic. References found by: {'heading': 258, 'plain line': 1}. Card abstracts found by: {'abstract heading': 218, 'line starting with Abstract': 34, 'start of the paper': 7}.
+
+| variant | chunks | right paper in top 10 chunks (all / specific / generic) | MRR@10 | answer found @1k / @2.5k | within paper @1k / @2.5k | index time (s) | search p95 (ms) |
+|---|---|---|---|---|---|---|---|
+| A (current: title — authors, then breadcrumb) | 11950 | 0.333 / 0.703 / 0.272 | 0.271 | 0.153 / 0.219 | 0.599 / 0.790 | 96 | 17 |
+| B (nothing in front) | 11950 | 0.488 / 0.907 / 0.419 | 0.349 | 0.202 / 0.296 | 0.619 / 0.824 | 65 | 16 |
+| C (title only) | 11950 | 0.368 / 0.780 / 0.300 | 0.295 | 0.174 / 0.240 | 0.599 / 0.788 | 70 | 17 |
+| D (breadcrumb only, without a heading that repeats the title) | 11950 | 0.475 / 0.907 / 0.403 | 0.340 | 0.192 / 0.282 | 0.607 / 0.814 | 72 | 17 |
+| E (title, then breadcrumb without a heading that repeats the title) | 11950 | 0.362 / 0.754 / 0.297 | 0.288 | 0.174 / 0.231 | 0.608 / 0.790 | 78 | 17 |
+| F (nothing in front, plus one card chunk per paper (title, authors, abstract from the Markdown)) | 12209 | 0.488 / 0.907 / 0.419 | 0.348 | 0.195 / 0.292 | 0.607 / 0.817 | 67 | 16 |
+
+Difference from A (papers resampled):
+
+| variant | hit@10 | hit@10 specific | hit@10 generic | MRR@10 | answer @2.5k | within paper @1k | within paper @2.5k |
+|---|---|---|---|---|---|---|---|
+| B | +0.155 [+0.122, +0.189]* | +0.203 [+0.117, +0.291]* | +0.147 [+0.116, +0.181]* | +0.078 [+0.052, +0.103]* | +0.077 [+0.053, +0.103]* | +0.020 [-0.004, +0.043] | +0.034 [+0.015, +0.052]* |
+| C | +0.035 [+0.018, +0.053]* | +0.076 [+0.009, +0.149]* | +0.028 [+0.011, +0.047]* | +0.024 [+0.012, +0.038]* | +0.021 [+0.006, +0.036]* | +0.000 [-0.016, +0.017] | -0.002 [-0.019, +0.016] |
+| D | +0.142 [+0.108, +0.175]* | +0.203 [+0.117, +0.291]* | +0.132 [+0.100, +0.166]* | +0.069 [+0.045, +0.093]* | +0.063 [+0.038, +0.087]* | +0.008 [-0.013, +0.029] | +0.024 [+0.008, +0.041]* |
+| E | +0.029 [+0.011, +0.047]* | +0.051 [-0.008, +0.117] | +0.025 [+0.007, +0.046]* | +0.017 [+0.005, +0.029]* | +0.012 [-0.003, +0.026] | +0.009 [-0.007, +0.026] | +0.000 [-0.013, +0.014] |
+| F | +0.155 [+0.122, +0.189]* | +0.203 [+0.117, +0.291]* | +0.147 [+0.116, +0.181]* | +0.077 [+0.051, +0.102]* | +0.073 [+0.048, +0.099]* | +0.007 [-0.016, +0.031] | +0.027 [+0.008, +0.045]* |
+
+**Qasper library: author and title searches** (paper found in the top 10, and MRR@10; difference from A, papers resampled)
+
+| variant | name_title hit@10 / MRR | surname_topic hit@10 / MRR | authors hit@10 / MRR | title hit@10 / MRR |
+|---|---|---|---|---|
+| A | 0.985 / 0.983 | 1.000 / 0.986 | 0.595 / 0.436 | 1.000 / 1.000 |
+| B | 0.985 / 0.977 | 0.996 / 0.958 | 0.490 / 0.334 | 1.000 / 1.000 |
+| C | 1.000 / 1.000 | 1.000 / 0.968 | 0.359 / 0.233 | 1.000 / 1.000 |
+| D | 0.988 / 0.980 | 0.988 / 0.952 | 0.568 / 0.414 | 1.000 / 1.000 |
+| E | 1.000 / 0.998 | 1.000 / 0.966 | 0.344 / 0.225 | 1.000 / 1.000 |
+| F | 0.992 / 0.985 | 0.996 / 0.960 | 0.498 / 0.339 | 1.000 / 1.000 |
+
+| variant | name_title hit@10 vs A | surname_topic hit@10 vs A | authors hit@10 vs A | title hit@10 vs A |
+|---|---|---|---|---|
+| B | +0.000 [-0.019, +0.019] | -0.004 [-0.012, +0.000] | -0.104 [-0.178, -0.035]* | +0.000 [+0.000, +0.000] |
+| C | +0.015 [+0.004, +0.031]* | +0.000 [+0.000, +0.000] | -0.236 [-0.301, -0.170]* | +0.000 [+0.000, +0.000] |
+| D | +0.004 [-0.015, +0.023] | -0.012 [-0.027, +0.000] | -0.027 [-0.100, +0.046] | +0.000 [+0.000, +0.000] |
+| E | +0.015 [+0.004, +0.031]* | +0.000 [+0.000, +0.000] | -0.251 [-0.320, -0.178]* | +0.000 [+0.000, +0.000] |
+| F | +0.008 [-0.008, +0.023] | -0.004 [-0.012, +0.000] | -0.097 [-0.166, -0.031]* | +0.000 [+0.000, +0.000] |
+
+Example queries for one paper: name_title: "Valentin Kassarnig Political Speech Generation"; surname_topic: "papers by Kassarnig on Political Speech Generation"; authors: "Valentin Kassarnig"; title: "Political Speech Generation"
+
+## SciFact and NFCorpus (abstracts)
+
+| dataset | in front of each chunk | chunks | nDCG@10 | MRR@10 | recall@10 | index time (s) | search p95 (ms) | difference from title (queries resampled) |
+|---|---|---|---|---|---|---|---|---|
+| scifact | title | 8278 | 0.7425 | 0.7108 | 0.8652 | 51 | 42 |  |
+| scifact | none | 8278 | 0.7394 | 0.7075 | 0.8626 | 43 | 42 | -0.003 [-0.016, +0.010] |
+| nfcorpus | title | 6377 | 0.3357 | 0.5595 | 0.1585 | 39 | 27 |  |
+| nfcorpus | none | 6377 | 0.3283 | 0.5201 | 0.1575 | 33 | 27 | -0.007 [-0.018, +0.003] |

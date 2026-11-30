@@ -1,0 +1,23 @@
+{
+  "embed_model": "lightonai/DenseOn",
+  "query_prefix": "query: ",
+  "chunks": 30000,
+  "base_chunks": 8278,
+  "device": "mps:0",
+  "embed_query_ms": {
+    "median": 13.244562491308898,
+    "p95": 31.182499951682985
+  },
+  "dense_search_ms": {
+    "median": 70.0135204824619,
+    "p95": 78.7001249846071
+  },
+  "dense_minilm_search_ms": {
+    "median": 156.66391601553187,
+    "p95": 186.93308299407363
+  },
+  "hybrid_search_ms": {
+    "median": 1628.30587499775,
+    "p95": 1874.2334159323946
+  }
+}

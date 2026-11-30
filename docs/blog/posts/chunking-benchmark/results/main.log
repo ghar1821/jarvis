@@ -1,0 +1,35 @@
+259 papers, 825 questions, Markdown from md/layout
+Loading embedding model...
+[jarvis_256] 14152 chunks, chunking 12.1 s, embedding+write 121.5 s
+[jarvis_256] MRR@10 0.264 hit@10 0.322 ev1000 0.144 ev2500 0.207 scoped1000 0.563 scoped2500 0.757 full1000 0.125 full2500 0.188 p95 19 ms
+[noprefix_256] 14152 chunks, chunking 12.4 s, embedding+write 82.7 s
+[noprefix_256] MRR@10 0.349 hit@10 0.485 ev1000 0.197 ev2500 0.288 scoped1000 0.593 scoped2500 0.790 full1000 0.197 full2500 0.288 p95 18 ms
+[titleonly_256] 14152 chunks, chunking 12.2 s, embedding+write 110.0 s
+[titleonly_256] MRR@10 0.273 hit@10 0.339 ev1000 0.149 ev2500 0.211 scoped1000 0.573 scoped2500 0.759 full1000 0.138 full2500 0.192 p95 19 ms
+[crumbonly_256] 14152 chunks, chunking 12.4 s, embedding+write 104.3 s
+[crumbonly_256] MRR@10 0.301 hit@10 0.382 ev1000 0.174 ev2500 0.231 scoped1000 0.573 scoped2500 0.757 full1000 0.161 full2500 0.224 p95 19 ms
+[jarvis_128] 29459 chunks, chunking 23.5 s, embedding+write 144.3 s
+[jarvis_128] MRR@10 0.212 hit@10 0.245 ev1000 0.110 ev2500 0.153 scoped1000 0.566 scoped2500 0.743 full1000 0.084 full2500 0.129 p95 19 ms
+[jarvis_512] 7859 chunks, chunking 9.2 s, embedding+write 155.2 s
+[jarvis_512] MRR@10 0.272 hit@10 0.335 ev1000 0.145 ev2500 0.201 scoped1000 0.532 scoped2500 0.740 full1000 0.132 full2500 0.189 p95 19 ms
+[jarvis_1024] 5390 chunks, chunking 8.4 s, embedding+write 218.9 s
+[jarvis_1024] MRR@10 0.281 hit@10 0.356 ev1000 0.144 ev2500 0.202 scoped1000 0.514 scoped2500 0.727 full1000 0.130 full2500 0.192 p95 20 ms
+[jarvis_256_ov0] 13944 chunks, chunking 12.8 s, embedding+write 135.7 s
+[jarvis_256_ov0] MRR@10 0.257 hit@10 0.315 ev1000 0.142 ev2500 0.204 scoped1000 0.567 scoped2500 0.756 full1000 0.120 full2500 0.183 p95 20 ms
+[noheadings_256] 13583 chunks, chunking 12.9 s, embedding+write 111.7 s
+[noheadings_256] MRR@10 0.268 hit@10 0.338 ev1000 0.141 ev2500 0.196 scoped1000 0.534 scoped2500 0.739 full1000 0.133 full2500 0.187 p95 19 ms
+[norefs_256] 12069 chunks, chunking 10.8 s, embedding+write 125.0 s
+[norefs_256] MRR@10 0.270 hit@10 0.332 ev1000 0.151 ev2500 0.216 scoped1000 0.596 scoped2500 0.788 full1000 0.133 full2500 0.194 p95 19 ms
+[sentence_256] 13461 chunks, chunking 7.6 s, embedding+write 203.4 s
+[sentence_256] MRR@10 0.255 hit@10 0.309 ev1000 0.136 ev2500 0.197 scoped1000 0.545 scoped2500 0.746 full1000 0.112 full2500 0.180 p95 18 ms
+[small2big_128_512] 29949 chunks, chunking 32.5 s, embedding+write 153.6 s
+[small2big_128_512] MRR@10 0.227 hit@10 0.275 ev1000 0.119 ev2500 0.166 scoped1000 0.549 scoped2500 0.742 full1000 0.110 full2500 0.153 p95 19 ms
+Token indices sequence length is longer than the specified maximum sequence length for this model (12225 > 8192). Running this sequence through the model will result in indexing errors
+[late_256] 14152 chunks, chunking 675.3 s, embedding+write 13.3 s
+[late_256] MRR@10 0.139 hit@10 0.183 ev1000 0.050 ev2500 0.078 scoped1000 0.361 scoped2500 0.603 full1000 0.038 full2500 0.068 p95 17 ms
+~/.cache/uv/archive-v0/3GbRDquLVbfv5ikC/lib/python3.12/site-packages/chonkie/embeddings/sentence_transformer.py:62: FutureWarning: The `get_sentence_embedding_dimension` method has been renamed to `get_embedding_dimension`.
+  self._dimension = self.model.get_sentence_embedding_dimension()  # ty: ignore[deprecated]
+[semantic_t25] 19003 chunks, chunking 666.4 s, embedding+write 224.4 s
+[semantic_t25] MRR@10 0.246 hit@10 0.303 ev1000 0.132 ev2500 0.192 scoped1000 0.550 scoped2500 0.729 full1000 0.112 full2500 0.167 p95 17 ms
+[semantic_t60] 28906 chunks, chunking 557.3 s, embedding+write 233.7 s
+[semantic_t60] MRR@10 0.225 hit@10 0.270 ev1000 0.112 ev2500 0.172 scoped1000 0.560 scoped2500 0.736 full1000 0.093 full2500 0.142 p95 19 ms

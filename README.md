@@ -78,19 +78,16 @@ Leave it running in its own terminal or a tmux pane. It runs the search index
 and re-syncs both folders every 30 minutes. The first start downloads and
 caches the embedding model (`ibm-granite/granite-embedding-small-english-r2`,
 about 100 MB), then indexes everything.
-`uv run kb doctor` checks it's healthy, and `uv run kb status` shows the last
-sync.
+`uv run kb doctor` checks it's healthy and shows how the last sync went.
 
 Your assistant needs `kb serve` running. The MCP server only connects to the
-index that `kb serve` runs; it never opens the index files itself, so it can't
-end up searching a stale copy while the sync rewrites them. If `kb serve` isn't
-running:
+index that `kb serve` runs. It never opens the index files itself, so it can't
+end up searching a stale copy while the sync rewrites them.
 
-- **The client still connects.** Jarvis and its tools show up as normal.
-- **Every tool call fails.** The error says "The knowledge-base server is not
-  running. Start it with: `uv run kb serve`".
-- **It recovers by itself.** Once you start `kb serve`, the next tool call
-  works without restarting the client.
+If `kb serve` isn't running, the client still connects and lists jarvis's
+tools, but every tool call fails with "The knowledge-base server is not
+running. Start it with: `uv run kb serve`". Once you start it, the next tool
+call works without restarting the client.
 
 ### 4. Connect your assistant
 
@@ -120,12 +117,10 @@ running:
    *"what's in my knowledge base?"*. The first call takes a few seconds while
    the models load, and Claude asks permission the first time each tool runs.
 
-If it doesn't connect:
-
-- **Read the log.** It's at `~/Library/Logs/Claude/mcp-server-jarvis.log`.
-- **Run the command yourself.** Run the same `command` plus `args` in a
-  terminal. It should sit silently waiting for input (Ctrl-C to stop). Any
-  error it prints is the one Claude Desktop hits.
+If it doesn't connect, read the log at
+`~/Library/Logs/Claude/mcp-server-jarvis.log`. You can also run the same
+`command` plus `args` in a terminal. It should sit silently waiting for input
+(Ctrl-C to stop). Any error it prints is the one Claude Desktop hits.
 
 **Claude Code**, including scheduled tasks created in Claude Desktop's
 **Code** tab. Claude Code keeps its own list of MCP servers and doesn't read
@@ -164,7 +159,7 @@ The tools jarvis gives it:
 
 | Tool | What it does |
 |---|---|
-| `search_kb` | Searches notes and papers, combining semantic and keyword search with re-ranking. Each hit has the full passage, the file path and, for papers, a DOI link |
+| `search_kb` | Searches notes and papers by meaning (semantic search). Each hit has the full passage, the file path and, for papers, a DOI link |
 | `get_document` | Reads a whole paper, page by page |
 | `read_note` | Reads one vault note in full |
 | `list_documents` | Lists your papers or notes, optionally filtered by record fields |
@@ -183,14 +178,14 @@ The index mirrors your files:
 
 | You do this | The index |
 |---|---|
-| Save a PDF into `papers_dir` (any subfolder) | Adds it as a paper, full text |
+| Save a PDF into `papers_dir` (any subfolder) | Adds it as a paper, full text except the reference list |
 | Write or edit a note in the vault | Adds it or updates it |
 | Move or rename a PDF | Follows it, without re-indexing |
 | Delete a file | Drops it |
 | Move a file out of the folder | Drops it |
 
 Changes show up at the next sync (within `sync_minutes`, 30 by default).
-`uv run kb sync` runs one now.
+To sync now, restart `kb serve`: it syncs as soon as it starts.
 
 **Paper details.** Jarvis reads the DOI printed on the first page and looks
 up the title and authors on [Crossref](https://www.crossref.org). arXiv
@@ -208,11 +203,11 @@ highlights and notes still are.
 
 ---
 
-## Keep records, not just notes
+## Keep records in frontmatter
 
 Any note can carry YAML frontmatter, and jarvis turns it into fields you can
-filter on. That's handy for anything you accumulate and need to track:
-manuscripts, grants, experiments, job applications.
+filter on. Use it for anything you need to track, such as manuscripts, grants,
+experiments or job applications.
 
 ```markdown
 ---
@@ -237,8 +232,8 @@ what have I got in drafting for Nature Methods?
 ```
 
 `type`, `status`, `entity`, `date` and `tags` are the named fields; any other
-key works too. `uv run kb schema` shows which keys and values exist, which is
-also how you catch a typo like `stauts`.
+key works too. `uv run kb doctor` lists any key that only one note uses,
+which is how you catch a typo like `stauts`.
 
 ---
 
@@ -318,15 +313,18 @@ Old `~/.jarvis/sessions/`, `~/.jarvis/drafts/` and `~/.jarvis/prompts/`
 folders are left untouched. Delete them yourself if you don't need them.
 
 **The default embedding model changed** (from `BAAI/bge-small-en-v1.5` to
-`ibm-granite/granite-embedding-small-english-r2`). This scores better on
-scientific papers and keeps searches fast; see
+`ibm-granite/granite-embedding-small-english-r2`). It scores better on
+scientific papers and keeps searches fast. See
 [docs/DESIGN.md](docs/DESIGN.md#choosing-the-models) for the numbers. An
 index built with the old model needs the same rebuild as above, and jarvis
-says so until it is done. Keyword (hybrid) search and re-ranking are now off
-by default. If your config sets `chunk_size`, `chunk_overlap`,
-`embed_model`, `query_prefix`, `rerank_model` or `hybrid`, it overrides the
-new defaults. Delete those lines to use them. Chunk sizes are now
-`chunk_tokens` and `chunk_overlap_tokens`, counted in tokens.
+says so until it is done.
+
+Keyword (hybrid) search and re-ranking are now off by default. If your config
+sets `embed_model`, `query_prefix`, `rerank_model` or `hybrid`, that line
+overrides the new defaults, so delete it to use them. Chunk sizes are now
+`chunk_tokens` and `chunk_overlap_tokens` (256 and 32 by default), counted in
+the embedding model's tokens. The old `chunk_size` and `chunk_overlap` are no
+longer read, and jarvis names them as unknown settings.
 
 ---
 
@@ -334,22 +332,18 @@ new defaults. Delete those lines to use them. Chunk sizes are now
 
 ```bash
 uv run kb serve       # run the index and keep it in sync (leave running)
-uv run kb sync        # sync both folders now
 uv run kb rebuild     # recreate the index from your folders
-uv run kb list        # indexed papers (--notes for notes and records)
-uv run kb stats       # counts
-uv run kb schema      # which metadata keys and values exist
-uv run kb status      # is kb serve running, and how did the last sync go
-uv run kb doctor      # diagnose the index
+uv run kb doctor      # check kb serve, the last sync, the index, and frontmatter typos
 # jarvis-mcp is started by your MCP client, not by hand
 ```
 
-`kb serve` is the only long-running process. The other commands work whether
-or not it's running.
+`kb serve` is the only long-running process. The other two work whether or
+not it's running. To list your papers and notes, or see counts, ask your
+assistant: it has the `list_documents` and `kb_stats` tools.
 
 | Something's wrong | Run this |
 |---|---|
-| A note or paper is missing or stale | `kb sync`, then check `kb status` |
+| A note or paper is missing or stale | `kb doctor` to see how the last sync went, then restart `kb serve` to sync now |
 | Your assistant says the index can't resolve an id | `kb doctor` |
 | `kb doctor` dies or reports damage | `kb rebuild` (nothing is lost; every entry comes from a file) |
 | You changed `embed_model` in the config | `kb rebuild` |

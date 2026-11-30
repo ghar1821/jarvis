@@ -4,8 +4,8 @@ title: Blog
 
 # Blog
 
-Notes on why jarvis is built the way it is — the reasoning behind particular
-decisions, rather than a description of what the code does today. For the
-latter, see [Design](../DESIGN.md).
+Notes on why jarvis is built the way it is: the tests and reasoning behind
+particular decisions. For how the code works today, see
+[Design](../DESIGN.md).
 
 Posts appear here, newest first.

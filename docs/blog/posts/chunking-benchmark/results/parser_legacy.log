@@ -1,0 +1,9 @@
+259 papers, 825 questions, Markdown from md/legacy
+Loading embedding model...
+Token indices sequence length is longer than the specified maximum sequence length for this model (16571 > 8192). Running this sequence through the model will result in indexing errors
+[jarvis_256] 13633 chunks, chunking 15.4 s, embedding+write 109.3 s
+[jarvis_256] probes {'title_mrr': 1.0, 'authors_mrr': 0.32033308819023104, 'title_hit10': 1.0, 'authors_hit10': 0.3745173745173745}
+[jarvis_256] MRR@10 0.252 hit@10 0.309 ev1000 0.119 ev2500 0.175 scoped1000 0.458 scoped2500 0.667 full1000 0.104 full2500 0.159 p95 17 ms
+[noprefix_256] 13633 chunks, chunking 15.3 s, embedding+write 76.8 s
+[noprefix_256] probes {'title_mrr': 1.0, 'authors_mrr': 0.11807011092725378, 'title_hit10': 1.0, 'authors_hit10': 0.20463320463320464}
+[noprefix_256] MRR@10 0.332 hit@10 0.455 ev1000 0.141 ev2500 0.229 scoped1000 0.472 scoped2500 0.689 full1000 0.141 full2500 0.229 p95 16 ms

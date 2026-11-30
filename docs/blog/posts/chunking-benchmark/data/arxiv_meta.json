@@ -1,0 +1,1042 @@
+{
+ "1805.04833": {
+  "title": "Hierarchical Neural Story Generation",
+  "authors": "Angela Fan, Mike Lewis, Yann Dauphin"
+ },
+ "1804.01155": {
+  "title": "Socioeconomic Dependencies of Linguistic Patterns in Twitter: A Multivariate Analysis",
+  "authors": "Jacob Levy Abitbol, M\u00e1rton Karsai, Jean-Philippe Magu\u00e9, Jean-Pierre Chevrot, Eric Fleury"
+ },
+ "1804.05253": {
+  "title": "\"With 1 follower I must be AWESOME :P\". Exploring the role of irony markers in irony recognition",
+  "authors": "Debanjan Ghosh, Smaranda Muresan"
+ },
+ "1804.03839": {
+  "title": "Generating Clues for Gender based Occupation De-biasing in Text",
+  "authors": "Nishtha Madaan, Gautam Singh, Sameep Mehta, Aditya Chetan, Brihi Joshi"
+ },
+ "1704.06851": {
+  "title": "Affect-LM: A Neural Language Model for Customizable Affective Text Generation",
+  "authors": "Sayan Ghosh, Mathieu Chollet, Eugene Laksana, Louis-Philippe Morency, Stefan Scherer"
+ },
+ "1703.10090": {
+  "title": "A Short Review of Ethical Challenges in Clinical Natural Language Processing",
+  "authors": "Simon \u0160uster, St\u00e9phan Tulkens, Walter Daelemans"
+ },
+ "1612.09535": {
+  "title": "PAMPO: using pattern matching and pos-tagging for effective Named Entities recognition in Portuguese",
+  "authors": "Concei\u00e7\u00e3o Rocha, Al\u00edpio Jorge, Roberta Sionara, Paula Brito, Carlos Pimenta, Solange Rezende"
+ },
+ "1708.03312": {
+  "title": "Radical-level Ideograph Encoder for RNN-based Sentiment Analysis of Chinese and Japanese",
+  "authors": "Yuanzhi Ke, Masafumi Hagiwara"
+ },
+ "1710.01789": {
+  "title": "Enhanced Neural Machine Translation by Learning from Draft",
+  "authors": "Aodong Li, Shiyue Zhang, Dong Wang, Thomas Fang Zheng"
+ },
+ "1709.05295": {
+  "title": "And That's A Fact: Distinguishing Factual and Emotional Argumentation in Online Dialogue",
+  "authors": "Shereen Oraby, Lena Reed, Ryan Compton, Ellen Riloff, Marilyn Walker, Steve Whittaker"
+ },
+ "1611.02378": {
+  "title": "A Surrogate-based Generic Classifier for Chinese TV Series Reviews",
+  "authors": "Yufeng Ma, Long Xia, Wenqi Shen, Mi Zhou, Weiguo Fan"
+ },
+ "1611.04887": {
+  "title": "Interpreting the Syntactic and Social Elements of the Tweet Representations via Elementary Property Prediction Tasks",
+  "authors": "J Ganesh, Manish Gupta, Vasudeva Varma"
+ },
+ "1604.02038": {
+  "title": "Sentence Level Recurrent Topic Model: Letting Topics Speak for Themselves",
+  "authors": "Fei Tian, Bin Gao, Di He, Tie-Yan Liu"
+ },
+ "1603.07252": {
+  "title": "Neural Summarization by Extracting Sentences and Words",
+  "authors": "Jianpeng Cheng, Mirella Lapata"
+ },
+ "1603.09381": {
+  "title": "Clinical Information Extraction via Convolutional Neural Network",
+  "authors": "Peng Li, Heng Huang"
+ },
+ "1707.06519": {
+  "title": "Language Transfer of Audio Word2Vec: Learning Audio Segment Representations without Target Language Data",
+  "authors": "Chia-Hao Shen, Janet Y. Sung, Hung-Yi Lee"
+ },
+ "1808.09180": {
+  "title": "What do character-level models learn about morphology? The case of dependency parsing",
+  "authors": "Clara Vania, Andreas Grivas, Adam Lopez"
+ },
+ "1805.04579": {
+  "title": "Using Statistical and Semantic Models for Multi-Document Summarization",
+  "authors": "Divyanshu Daiya, Anukarsh Singh, Mukesh Jadon"
+ },
+ "1808.07733": {
+  "title": "Revisiting the Importance of Encoding Logic Rules in Sentiment Classification",
+  "authors": "Kalpesh Krishna, Preethi Jyothi, Mohit Iyyer"
+ },
+ "1808.10290": {
+  "title": "Acquiring Annotated Data with Cross-lingual Explicitation for Implicit Discourse Relation Classification",
+  "authors": "Wei Shi, Frances Yung, Vera Demberg"
+ },
+ "1710.11334": {
+  "title": "Shallow Discourse Parsing with Maximum Entropy Model",
+  "authors": "Jingjing Xu"
+ },
+ "1712.00733": {
+  "title": "Incorporating External Knowledge to Answer Open-Domain Visual Questions with Dynamic Memory Networks",
+  "authors": "Guohao Li, Hang Su, Wenwu Zhu"
+ },
+ "1802.02614": {
+  "title": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus",
+  "authors": "Jianxiong Dong, Jim Huang"
+ },
+ "1801.05617": {
+  "title": "Automatic Detection of Cyberbullying in Social Media Text",
+  "authors": "Cynthia Van Hee, Gilles Jacobs, Chris Emmery, Bart Desmet, Els Lefever, Ben Verhoeven, Guy De Pauw, Walter Daelemans, V\u00e9ronique Hoste"
+ },
+ "1803.04579": {
+  "title": "It was the training data pruning too!",
+  "authors": "Pramod Kaushik Mudrakarta, Ankur Taly, Mukund Sundararajan, Kedar Dhamdhere"
+ },
+ "1803.05160": {
+  "title": "How to evaluate sentiment classifiers for Twitter time-ordered data?",
+  "authors": "Igor Mozeti\u010d, Luis Torgo, Vitor Cerqueira, Jasmina Smailovi\u0107"
+ },
+ "1705.10754": {
+  "title": "A Low Dimensionality Representation for Language Variety Identification",
+  "authors": "Francisco Rangel, Marc Franco-Salvador, Paolo Rosso"
+ },
+ "1611.04234": {
+  "title": "F-Score Driven Max Margin Neural Network for Named Entity Recognition in Chinese Social Media",
+  "authors": "Hangfeng He, Xu Sun"
+ },
+ "1612.02695": {
+  "title": "Towards better decoding and language model integration in sequence to sequence models",
+  "authors": "Jan Chorowski, Navdeep Jaitly"
+ },
+ "1604.02201": {
+  "title": "Transfer Learning for Low-Resource Neural Machine Translation",
+  "authors": "Barret Zoph, Deniz Yuret, Jonathan May, Kevin Knight"
+ },
+ "1707.06875": {
+  "title": "Why We Need New Evaluation Metrics for NLG",
+  "authors": "Jekaterina Novikova, Ond\u0159ej Du\u0161ek, Amanda Cercas Curry, Verena Rieser"
+ },
+ "1708.09025": {
+  "title": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling",
+  "authors": "Xiaofeng Zhu, Diego Klabjan, Patrick Bless"
+ },
+ "1708.07252": {
+  "title": "A Study on Neural Network Language Modeling",
+  "authors": "Dengliang Shi"
+ },
+ "1610.03807": {
+  "title": "Question Generation from a Knowledge Base with Web Exploration",
+  "authors": "Linfeng Song, Lin Zhao"
+ },
+ "1610.03955": {
+  "title": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling",
+  "authors": "Yiping Song, Lili Mou, Rui Yan, Li Yi, Zinan Zhu, Xiaohua Hu, Ming Zhang"
+ },
+ "1804.05306": {
+  "title": "Transcribing Lyrics From Commercial Song Audio: The First Step Towards Singing Content Processing",
+  "authors": "Che-Ping Tsai, Yi-Lin Tuan, Lin-shan Lee"
+ },
+ "1803.02155": {
+  "title": "Self-Attention with Relative Position Representations",
+  "authors": "Peter Shaw, Jakob Uszkoreit, Ashish Vaswani"
+ },
+ "1807.03674": {
+  "title": "IAM at CLEF eHealth 2018: Concept Annotation and Coding in French Death Certificates",
+  "authors": "S\u00e9bastien Cossin, Vianney Jouhet, Fleur Mougin, Gayo Diallo, Frantz Thiessard"
+ },
+ "1805.11937": {
+  "title": "Character-Level Models versus Morphology in Semantic Role Labeling",
+  "authors": "G\u00f6zde G\u00fcl \u015eahin, Mark Steedman"
+ },
+ "1806.07042": {
+  "title": "Response Generation by Context-aware Prototype Editing",
+  "authors": "Yu Wu, Furu Wei, Shaohan Huang, Yunli Wang, Zhoujun Li, Ming Zhou"
+ },
+ "1806.09652": {
+  "title": "Neural Machine Translation for Low Resource Languages using Bilingual Lexicon Induced from Comparable Corpora",
+  "authors": "Sree Harsha Ramesh, Krishna Prasad Sankaranarayanan"
+ },
+ "1808.04122": {
+  "title": "A Capsule Network-based Embedding Model for Knowledge Graph Completion and Search Personalization",
+  "authors": "Dai Quoc Nguyen, Thanh Vu, Tu Dinh Nguyen, Dat Quoc Nguyen, Dinh Phung"
+ },
+ "1601.03313": {
+  "title": "Political Speech Generation",
+  "authors": "Valentin Kassarnig"
+ },
+ "1606.07947": {
+  "title": "Sequence-Level Knowledge Distillation",
+  "authors": "Yoon Kim, Alexander M. Rush"
+ },
+ "1603.09405": {
+  "title": "Enhancing Sentence Relation Modeling with Auxiliary Character-level Embedding",
+  "authors": "Peng Li, Heng Huang"
+ },
+ "1606.02601": {
+  "title": "A Joint Model for Word Embedding and Word Morphology",
+  "authors": "Kris Cao, Marek Rei"
+ },
+ "1703.04357": {
+  "title": "Nematus: a Toolkit for Neural Machine Translation",
+  "authors": "Rico Sennrich, Orhan Firat, Kyunghyun Cho, Alexandra Birch, Barry Haddow, Julian Hitschler, Marcin Junczys-Dowmunt, Samuel L\u00e4ubli, Antonio Valerio Miceli Barone, Jozef Mokry, Maria N\u0103dejde"
+ },
+ "1703.04009": {
+  "title": "Automated Hate Speech Detection and the Problem of Offensive Language",
+  "authors": "Thomas Davidson, Dana Warmsley, Michael Macy, Ingmar Weber"
+ },
+ "1704.03279": {
+  "title": "Unfolding and Shrinking Neural Machine Translation Ensembles",
+  "authors": "Felix Stahlberg, Bill Byrne"
+ },
+ "1602.04341": {
+  "title": "Attention-Based Convolutional Neural Network for Machine Comprehension",
+  "authors": "Wenpeng Yin, Sebastian Ebert, Hinrich Sch\u00fctze"
+ },
+ "1707.07568": {
+  "title": "CAp 2017 challenge: Twitter Named Entity Recognition",
+  "authors": "C\u00e9dric Lopez, Ioannis Partalas, Georgios Balikas, Nadia Derbas, Am\u00e9lie Martin, Coralie Reutenauer, Fr\u00e9d\u00e9rique Segond, Massih-Reza Amini"
+ },
+ "1610.06510": {
+  "title": "Learning variable length units for SMT between related languages via Byte Pair Encoding",
+  "authors": "Anoop Kunchukuttan, Pushpak Bhattacharyya"
+ },
+ "1610.07149": {
+  "title": "Two are Better than One: An Ensemble of Retrieval- and Generation-Based Dialog Systems",
+  "authors": "Yiping Song, Rui Yan, Xiang Li, Dongyan Zhao, Ming Zhang"
+ },
+ "1611.00440": {
+  "title": "And the Winner is ...: Bayesian Twitter-based Prediction on 2016 U.S. Presidential Election",
+  "authors": "Elvyna Tunggawan, Yustinus Eko Soelistio"
+ },
+ "1705.01306": {
+  "title": "Amobee at SemEval-2017 Task 4: Deep Learning System for Sentiment Detection on Twitter",
+  "authors": "Alon Rozental, Daniel Fleischer"
+ },
+ "1703.05320": {
+  "title": "Legal Question Answering using Ranking SVM and Deep Convolutional Neural Network",
+  "authors": "Phong-Khac Do, Huy-Tien Nguyen, Chien-Xuan Tran, Minh-Tien Nguyen, Minh-Le Nguyen"
+ },
+ "1711.11118": {
+  "title": "Multimodal Attribute Extraction",
+  "authors": "Robert L. Logan, Samuel Humeau, Sameer Singh"
+ },
+ "1702.02367": {
+  "title": "Iterative Multi-document Neural Attention for Multiple Answer Prediction",
+  "authors": "Claudio Greco, Alessandro Suglia, Pierpaolo Basile, Gaetano Rossiello, Giovanni Semeraro"
+ },
+ "1712.02555": {
+  "title": "Hungarian Layer: Logics Empowered Neural Architecture",
+  "authors": "Han Xiao, Yidong Chen, Xiaodong Shi"
+ },
+ "1710.11027": {
+  "title": "Named Entity Recognition in Twitter using Images and Text",
+  "authors": "Diego Esteves, Rafael Peres, Jens Lehmann, Giulio Napolitano"
+ },
+ "1805.06648": {
+  "title": "Extrapolation in NLP",
+  "authors": "Jeff Mitchell, Pasquale Minervini, Pontus Stenetorp, Sebastian Riedel"
+ },
+ "1612.03762": {
+  "title": "From narrative descriptions to MedDRA: automagically encoding adverse drug reactions",
+  "authors": "Carlo Combi, Margherita Zorzi, Gabriele Pozzani, Ugo Moretti"
+ },
+ "1805.04558": {
+  "title": "NRC-Canada at SMM4H Shared Task: Classifying Tweets Mentioning Adverse Drug Reactions and Medication Intake",
+  "authors": "Svetlana Kiritchenko, Saif M. Mohammad, Jason Morin, Berry de Bruijn"
+ },
+ "1805.11850": {
+  "title": "Neural Joking Machine : Humorous image captioning",
+  "authors": "Kota Yoshida, Munetaka Minoguchi, Kenichiro Wani, Akio Nakamura, Hirokatsu Kataoka"
+ },
+ "1807.08089": {
+  "title": "Phonetic-and-Semantic Embedding of Spoken Words with Applications in Spoken Content Retrieval",
+  "authors": "Yi-Chen Chen, Sung-Feng Huang, Chia-Hao Shen, Hung-yi Lee, Lin-shan Lee"
+ },
+ "1709.05453": {
+  "title": "Augmenting End-to-End Dialog Systems with Commonsense Knowledge",
+  "authors": "Tom Young, Erik Cambria, Iti Chaturvedi, Minlie Huang, Hao Zhou, Subham Biswas"
+ },
+ "1709.04491": {
+  "title": "Method for Aspect-Based Sentiment Annotation Using Rhetorical Analysis",
+  "authors": "\u0141ukasz Augustyniak, Krzysztof Rajda, Tomasz Kajdanowicz"
+ },
+ "1709.04005": {
+  "title": "Addressee and Response Selection in Multi-Party Conversations with Speaker Interaction RNNs",
+  "authors": "Rui Zhang, Honglak Lee, Lazaros Polymenakos, Dragomir Radev"
+ },
+ "1705.02023": {
+  "title": "Senti17 at SemEval-2017 Task 4: Ten Convolutional Neural Network Voters for Tweet Polarity Classification",
+  "authors": "Hussam Hamdan"
+ },
+ "1708.05521": {
+  "title": "EmoAtt at EmoInt-2017: Inner attention sentence embedding for Emotion Intensity",
+  "authors": "Edison Marrese-Taylor, Yutaka Matsuo"
+ },
+ "1802.03052": {
+  "title": "WorldTree: A Corpus of Explanation Graphs for Elementary Science Questions supporting Multi-Hop Inference",
+  "authors": "Peter A. Jansen, Elizabeth Wainwright, Steven Marmorstein, Clayton T. Morrison"
+ },
+ "1704.08390": {
+  "title": "Duluth at SemEval-2017 Task 6: Language Models in Humor Detection",
+  "authors": "Xinru Yan, Ted Pedersen"
+ },
+ "1606.02892": {
+  "title": "Linguistic Input Features Improve Neural Machine Translation",
+  "authors": "Rico Sennrich, Barry Haddow"
+ },
+ "1608.01972": {
+  "title": "Bridging the Gap: Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents",
+  "authors": "Sun Kim, Nicolas Fiorini, W. John Wilbur, Zhiyong Lu"
+ },
+ "1607.07514": {
+  "title": "Tweet2Vec: Learning Tweet Embeddings Using Character-level CNN-LSTM Encoder-Decoder",
+  "authors": "Soroush Vosoughi, Prashanth Vijayaraghavan, Deb Roy"
+ },
+ "1603.01547": {
+  "title": "Text Understanding with the Attention Sum Reader Network",
+  "authors": "Rudolf Kadlec, Martin Schmid, Ondrej Bajgar, Jan Kleindienst"
+ },
+ "1603.00957": {
+  "title": "Question Answering on Freebase via Relation Extraction and Textual Evidence",
+  "authors": "Kun Xu, Siva Reddy, Yansong Feng, Songfang Huang, Dongyan Zhao"
+ },
+ "1710.06923": {
+  "title": "Adapting general-purpose speech recognition engine output for domain-specific natural language question answering",
+  "authors": "C. Anantaram, Sunil Kumar Kopparapu"
+ },
+ "1804.09692": {
+  "title": "Factors Influencing the Surprising Instability of Word Embeddings",
+  "authors": "Laura Wendlandt, Jonathan K. Kummerfeld, Rada Mihalcea"
+ },
+ "1805.09821": {
+  "title": "A Corpus for Multilingual Document Classification in Eight Languages",
+  "authors": "Holger Schwenk, Xian Li"
+ },
+ "1808.00957": {
+  "title": "SWDE : A Sub-Word And Document Embedding Based Engine for Clickbait Detection",
+  "authors": "Vaibhav Kumar, Mrinal Dhar, Dhruv Khattar, Yash Kumar Lal, Abhimanshu Mishra, Manish Shrivastava, Vasudeva Varma"
+ },
+ "1605.04278": {
+  "title": "Universal Dependencies for Learner English",
+  "authors": "Yevgeni Berzak, Jessica Kenney, Carolyn Spadine, Jing Xian Wang, Lucia Lam, Keiko Sophie Mori, Sebastian Garza, Boris Katz"
+ },
+ "1604.05559": {
+  "title": "Efficient Calculation of Bigram Frequencies in a Corpus of Short Texts",
+  "authors": "Melvyn Drag, Gauthaman Vasudevan"
+ },
+ "1609.02075": {
+  "title": "The Social Dynamics of Language Change in Online Networks",
+  "authors": "Rahul Goel, Sandeep Soni, Naman Goyal, John Paparrizos, Hanna Wallach, Fernando Diaz, Jacob Eisenstein"
+ },
+ "1707.05589": {
+  "title": "On the State of the Art of Evaluation in Neural Language Models",
+  "authors": "G\u00e1bor Melis, Chris Dyer, Phil Blunsom"
+ },
+ "1702.02584": {
+  "title": "Predicting Audience's Laughter Using Convolutional Neural Network",
+  "authors": "Lei Chen, Chong MIn Lee"
+ },
+ "1611.01116": {
+  "title": "Binary Paragraph Vectors",
+  "authors": "Karol Grzegorczyk, Marcin Kurdziel"
+ },
+ "1610.00479": {
+  "title": "Nonsymbolic Text Representation",
+  "authors": "Hinrich Schuetze, Heike Adel, Ehsaneddin Asgari"
+ },
+ "1802.08969": {
+  "title": "Meta Multi-Task Learning for Sequence Modeling",
+  "authors": "Junkun Chen, Xipeng Qiu, Pengfei Liu, Xuanjing Huang"
+ },
+ "1803.02914": {
+  "title": "Translating Questions into Answers using DBPedia n-triples",
+  "authors": "Mihael Arcan"
+ },
+ "1803.08419": {
+  "title": "The Rapidly Changing Landscape of Conversational Agents",
+  "authors": "Vinayak Mathur, Arpit Singh"
+ },
+ "1708.03699": {
+  "title": "Improved Abusive Comment Moderation with User Embeddings",
+  "authors": "John Pavlopoulos, Prodromos Malakasiotis, Juli Bakagianni, Ion Androutsopoulos"
+ },
+ "1804.00982": {
+  "title": "360\u00b0 Stance Detection",
+  "authors": "Sebastian Ruder, John Glover, Afshin Mehrabani, Parsa Ghaffari"
+ },
+ "1804.08000": {
+  "title": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds",
+  "authors": "Sheng Zhang, Kevin Duh, Benjamin Van Durme"
+ },
+ "1801.03615": {
+  "title": "Improved English to Russian Translation by Neural Suffix Prediction",
+  "authors": "Kai Song, Yue Zhang, Min Zhang, Weihua Luo"
+ },
+ "1706.02222": {
+  "title": "Gated Recurrent Neural Tensor Network",
+  "authors": "Andros Tjandra, Sakriani Sakti, Ruli Manurung, Mirna Adriani, Satoshi Nakamura"
+ },
+ "1703.10152": {
+  "title": "Automatic Argumentative-Zoning Using Word2vec",
+  "authors": "Haixia Liu"
+ },
+ "1606.07043": {
+  "title": "Toward Interpretable Topic Discovery via Anchored Correlation Explanation",
+  "authors": "Kyle Reing, David C. Kale, Greg Ver Steeg, Aram Galstyan"
+ },
+ "1705.00571": {
+  "title": "Lancaster A at SemEval-2017 Task 5: Evaluation metrics matter: predicting sentiment from financial news headlines",
+  "authors": "Andrew Moore, Paul Rayson"
+ },
+ "1710.07695": {
+  "title": "Verb Pattern: A Probabilistic Semantic Representation on Verbs",
+  "authors": "Wanyun Cui, Xiyou Zhou, Hangyu Lin, Yanghua Xiao, Haixun Wang, Seung-won Hwang, Wei Wang"
+ },
+ "1809.08935": {
+  "title": "Lexical Bias In Essay Level Prediction",
+  "authors": "Georgios Balikas"
+ },
+ "1809.06083": {
+  "title": "Similarity measure for Public Persons",
+  "authors": "Andreas St\u00f6ckl"
+ },
+ "1901.02780": {
+  "title": "Sentiment Analysis of Czech Texts: An Algorithmic Survey",
+  "authors": "Erion \u00c7ano, Ond\u0159ej Bojar"
+ },
+ "1810.12897": {
+  "title": "Topic-Specific Sentiment Analysis Can Help Identify Political Ideology",
+  "authors": "Sumit Bhatia, Deepak P"
+ },
+ "1911.00461": {
+  "title": "On the Unintended Social Bias of Training Language Generation Models with Data from Local Media",
+  "authors": "Omar U. Florez"
+ },
+ "1910.10762": {
+  "title": "Analyzing ASR pretraining for low-resource speech-to-text translation",
+  "authors": "Mihaela C. Stoian, Sameer Bansal, Sharon Goldwater"
+ },
+ "1905.08067": {
+  "title": "Understanding the Radical Mind: Identifying Signals to Detect Extremist Content on Twitter",
+  "authors": "Mariam Nouh, Jason R. C. Nurse, Michael Goldsmith"
+ },
+ "1905.01347": {
+  "title": "Auditing ImageNet: Towards a Model-driven Framework for Annotating Demographic Attributes of Large-Scale Image Datasets",
+  "authors": "Chris Dulhanty, Alexander Wong"
+ },
+ "1909.10481": {
+  "title": "Cross-Lingual Natural Language Generation via Pre-Training",
+  "authors": "Zewen Chi, Li Dong, Furu Wei, Wenhui Wang, Xian-Ling Mao, Heyan Huang"
+ },
+ "1909.03553": {
+  "title": "QuaRTz: An Open-Domain Dataset of Qualitative Relationship Questions",
+  "authors": "Oyvind Tafjord, Matt Gardner, Kevin Lin, Peter Clark"
+ },
+ "1909.06708": {
+  "title": "Hint-Based Training for Non-Autoregressive Machine Translation",
+  "authors": "Zhuohan Li, Zi Lin, Di He, Fei Tian, Tao Qin, Liwei Wang, Tie-Yan Liu"
+ },
+ "1907.08540": {
+  "title": "Predicting Human Activities from User-Generated Content",
+  "authors": "Steven R. Wilson, Rada Mihalcea"
+ },
+ "1908.11053": {
+  "title": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering",
+  "authors": "Jiwei Ding, Wei Hu, Qixin Xu, Yuzhong Qu"
+ },
+ "1905.08392": {
+  "title": "A Causality-Guided Prediction of the TED Talk Ratings from the Speech-Transcripts using Neural Networks",
+  "authors": "Md Iftekhar Tanveer, Md Kamrul Hasan, Daniel Gildea, M. Ehsan Hoque"
+ },
+ "1907.00168": {
+  "title": "The CUED's Grammatical Error Correction Systems for BEA-2019",
+  "authors": "Felix Stahlberg, Bill Byrne"
+ },
+ "1908.09355": {
+  "title": "Patient Knowledge Distillation for BERT Model Compression",
+  "authors": "Siqi Sun, Yu Cheng, Zhe Gan, Jingjing Liu"
+ },
+ "1907.12984": {
+  "title": "DuTongChuan: Context-aware Translation Model for Simultaneous Interpreting",
+  "authors": "Hao Xiong, Ruiqing Zhang, Chuanqiang Zhang, Zhongjun He, Hua Wu, Haifeng Wang"
+ },
+ "1908.05758": {
+  "title": "Building a Massive Corpus for Named Entity Recognition using Free Open Data Sources",
+  "authors": "Daniel Specht Menezes, Pedro Savarese, Ruy Luiz Milidi\u00fa"
+ },
+ "1908.05803": {
+  "title": "Quoref: A Reading Comprehension Dataset with Questions Requiring Coreferential Reasoning",
+  "authors": "Pradeep Dasigi, Nelson F. Liu, Ana Marasovi\u0107, Noah A. Smith, Matt Gardner"
+ },
+ "1810.02268": {
+  "title": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation",
+  "authors": "Mathias M\u00fcller, Annette Rios, Elena Voita, Rico Sennrich"
+ },
+ "1906.04287": {
+  "title": "Chinese Embedding via Stroke and Glyph Information: A Dual-channel View",
+  "authors": "Hanqing Tao, Shiwei Tong, Tong Xu, Qi Liu, Enhong Chen"
+ },
+ "1908.09892": {
+  "title": "Does BERT agree? Evaluating knowledge of structure dependence through agreement relations",
+  "authors": "Geoff Bacon, Terry Regier"
+ },
+ "1908.10461": {
+  "title": "A survey of cross-lingual features for zero-shot cross-lingual semantic parsing",
+  "authors": "Jingfeng Yang, Federico Fancellu, Bonnie Webber"
+ },
+ "1909.00871": {
+  "title": "It's All in the Name: Mitigating Gender Bias with Name-Based Counterfactual Data Substitution",
+  "authors": "Rowan Hall Maudslay, Hila Gonen, Ryan Cotterell, Simone Teufel"
+ },
+ "1909.04387": {
+  "title": "A Crowd-based Evaluation of Abuse Response Strategies in Conversational Agents",
+  "authors": "Amanda Cercas Curry, Verena Rieser"
+ },
+ "1909.07158": {
+  "title": "Prediction Uncertainty Estimation for Hate Speech Classification",
+  "authors": "Kristian Miok, Dong Nguyen-Doan, Bla\u017e \u0160krlj, Daniela Zaharie, Marko Robnik-\u0160ikonja"
+ },
+ "1908.10149": {
+  "title": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning",
+  "authors": "Michael Barz, Daniel Sonntag"
+ },
+ "1909.07873": {
+  "title": "Generating Black-Box Adversarial Examples for Text Classifiers Using a Deep Reinforced Model",
+  "authors": "Prashanth Vijayaraghavan, Deb Roy"
+ },
+ "1909.02322": {
+  "title": "Informative and Controllable Opinion Summarization",
+  "authors": "Reinald Kim Amplayo, Mirella Lapata"
+ },
+ "1809.02208": {
+  "title": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate",
+  "authors": "Marcelo O. R. Prates, Pedro H. C. Avelar, Luis Lamb"
+ },
+ "1811.01183": {
+  "title": "Unsupervised Identification of Study Descriptors in Toxicology Research: An Experimental Study",
+  "authors": "Drahomira Herrmannova, Steven R. Young, Robert M. Patton, Christopher G. Stahl, Nicole C. Kleinstreuer, Mary S. Wolfe"
+ },
+ "1901.10619": {
+  "title": "Twitter Job/Employment Corpus: A Dataset of Job-Related Discourse Built with Humans in the Loop",
+  "authors": "Tong Liu, Christopher M. Homan"
+ },
+ "1903.10318": {
+  "title": "Fine-tune BERT for Extractive Summarization",
+  "authors": "Yang Liu"
+ },
+ "1907.04072": {
+  "title": "Multitask Learning for Blackmarket Tweet Detection",
+  "authors": "Udit Arora, William Scott Paka, Tanmoy Chakraborty"
+ },
+ "1910.03355": {
+  "title": "An Interactive Machine Translation Framework for Modernizing Historical Documents",
+  "authors": "Miguel Domingo, Francisco Casacuberta"
+ },
+ "1910.13793": {
+  "title": "Time to Take Emoji Seriously: They Vastly Improve Casual Conversational Models",
+  "authors": "Pieter Delobelle, Bettina Berendt"
+ },
+ "1811.04791": {
+  "title": "Multilingual and Unsupervised Subword Modeling for Zero-Resource Languages",
+  "authors": "Enno Hermann, Herman Kamper, Sharon Goldwater"
+ },
+ "1909.12208": {
+  "title": "An Investigation into the Effectiveness of Enhancement in ASR Training and Test for CHiME-5 Dinner Party Transcription",
+  "authors": "Catalin Zorila, Christoph Boeddeker, Rama Doddipatla, Reinhold Haeb-Umbach"
+ },
+ "1909.00437": {
+  "title": "Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation",
+  "authors": "Aditya Siddhant, Melvin Johnson, Henry Tsai, Naveen Arivazhagan, Jason Riesa, Ankur Bapna, Orhan Firat, Karthik Raman"
+ },
+ "1903.04329": {
+  "title": "Scaling in Words on Twitter",
+  "authors": "Eszter Bok\u00e1nyi, D\u00e1niel Kondor, G\u00e1bor Vattay"
+ },
+ "1905.07894": {
+  "title": "Abusive Language Detection in Online Conversations by Combining Content-and Graph-based Features",
+  "authors": "No\u00e9 Cecillon, Vincent Labatut, Richard Dufour, Georges Linar\u00e8s"
+ },
+ "1905.07562": {
+  "title": "Human-like machine thinking: Language guided imagination",
+  "authors": "Feng Qi, Wenchuan Wu"
+ },
+ "1906.01502": {
+  "title": "How multilingual is Multilingual BERT?",
+  "authors": "Telmo Pires, Eva Schlinger, Dan Garrette"
+ },
+ "1906.00424": {
+  "title": "Plain English Summarization of Contracts",
+  "authors": "Laura Manor, Junyi Jessy Li"
+ },
+ "1905.05644": {
+  "title": "Meta-Learning for Low-resource Natural Language Generation in Task-oriented Dialogue Systems",
+  "authors": "Fei Mi, Minlie Huang, Jiyong Zhang, Boi Faltings"
+ },
+ "1908.08788": {
+  "title": "When Low Resource NLP Meets Unsupervised Language Model: Meta-pretraining Then Meta-learning for Few-shot Text Classification",
+  "authors": "Shumin Deng, Ningyu Zhang, Zhanlin Sun, Jiaoyan Chen, Huajun Chen"
+ },
+ "1909.04242": {
+  "title": "Mitigating Annotation Artifacts in Natural Language Inference Datasets to Improve Cross-dataset Generalization Ability",
+  "authors": "Guanhua Zhang, Bing Bai, Junqi Zhang, Kun Bai, Conghui Zhu, Tiejun Zhao"
+ },
+ "1909.13184": {
+  "title": "Towards Automatic Bot Detection in Twitter for Health-related Tasks",
+  "authors": "Anahita Davoudi, Ari Z. Klein, Abeed Sarker, Graciela Gonzalez-Hernandez"
+ },
+ "1809.03391": {
+  "title": "Toward a Standardized and More Accurate Indonesian Part-of-Speech Tagging",
+  "authors": "Kemal Kurniawan, Alham Fikri Aji"
+ },
+ "1811.00051": {
+  "title": "Generating Texts with Integer Linear Programming",
+  "authors": "Gerasimos Lampouras, Ion Androutsopoulos"
+ },
+ "1910.10487": {
+  "title": "Memory-Augmented Recurrent Networks for Dialogue Coherence",
+  "authors": "David Donahue, Yuanliang Meng, Anna Rumshisky"
+ },
+ "1910.09916": {
+  "title": "Automatic Extraction of Personality from Text: Challenges and Opportunities",
+  "authors": "Nazar Akrami, Johan Fernquist, Tim Isbister, Lisa Kaati, Bj\u00f6rn Pelzer"
+ },
+ "1910.09387": {
+  "title": "Clotho: An Audio Captioning Dataset",
+  "authors": "Konstantinos Drossos, Samuel Lipping, Tuomas Virtanen"
+ },
+ "1908.05908": {
+  "title": "BERT-Based Multi-Head Selection for Joint Entity-Relation Extraction",
+  "authors": "Weipeng Huang, Xingyi Cheng, Taifeng Wang, Wei Chu"
+ },
+ "1908.11046": {
+  "title": "Why Attention? Analyze BiLSTM Deficiency and Its Remedies in the Case of NER",
+  "authors": "Peng-Hsuan Li, Tsu-Jui Fu, Wei-Yun Ma"
+ },
+ "1809.00129": {
+  "title": "Contextual Encoding for Translation Quality Estimation",
+  "authors": "Junjie Hu, Wei-Cheng Chang, Yuexin Wu, Graham Neubig"
+ },
+ "1907.10676": {
+  "title": "Semantic Web for Machine Translation: Challenges and Directions",
+  "authors": "Diego Moussallem, Matthias Wauer, Axel-Cyrille Ngonga Ngomo"
+ },
+ "1909.01720": {
+  "title": "Different Absorption from the Same Sharing: Sifted Multi-task Learning for Fake News Detection",
+  "authors": "Lianwei Wu, Yuan Rao, Haolin Jin, Ambreen Nazir, Ling Sun"
+ },
+ "1809.03680": {
+  "title": "Learning Scripts as Hidden Markov Models",
+  "authors": "J. Walker Orr, Prasad Tadepalli, Janardhan Rao Doppa, Xiaoli Fern, Thomas G. Dietterich"
+ },
+ "1909.05190": {
+  "title": "Event Representation Learning Enhanced with External Commonsense Knowledge",
+  "authors": "Xiao Ding, Kuo Liao, Ting Liu, Zhongyang Li, Junwen Duan"
+ },
+ "1908.05731": {
+  "title": "Simple and Effective Noisy Channel Modeling for Neural Machine Translation",
+  "authors": "Kyra Yee, Nathan Ng, Yann N. Dauphin, Michael Auli"
+ },
+ "1909.00786": {
+  "title": "Editing-Based SQL Query Generation for Cross-Domain Context-Dependent Questions",
+  "authors": "Rui Zhang, Tao Yu, He Yang Er, Sungrok Shim, Eric Xue, Xi Victoria Lin, Tianze Shi, Caiming Xiong, Richard Socher, Dragomir Radev"
+ },
+ "1909.00369": {
+  "title": "One Model to Learn Both: Zero Pronoun Prediction and Translation",
+  "authors": "Longyue Wang, Zhaopeng Tu, Xing Wang, Shuming Shi"
+ },
+ "1909.08357": {
+  "title": "Subword ELMo",
+  "authors": "Jiangtong Li, Hai Zhao, Zuchao Li, Wei Bi, Xiaojiang Liu"
+ },
+ "1911.01248": {
+  "title": "A Holistic Natural Language Generation Framework for the Semantic Web",
+  "authors": "Axel-Cyrille Ngonga Ngomo, Diego Moussallem, Lorenz B\u00fchmann"
+ },
+ "1905.00840": {
+  "title": "Knowledge Authoring and Question Answering with KALM",
+  "authors": "Tiantian Gao"
+ },
+ "1905.09439": {
+  "title": "GWU NLP Lab at SemEval-2019 Task 3: EmoContext: Effective Contextual Information in Models for Emotion Detection in Sentence-level in a Multigenre Corpus",
+  "authors": "Shabnam Tafreshi, Mona Diab"
+ },
+ "1909.12079": {
+  "title": "Improving Fine-grained Entity Typing with Entity Linking",
+  "authors": "Hongliang Dai, Donghong Du, Xin Li, Yangqiu Song"
+ },
+ "1903.01411": {
+  "title": "Polylingual Wordnet",
+  "authors": "Mihael Arcan, John McCrae, Paul Buitelaar"
+ },
+ "1904.03670": {
+  "title": "Speech Model Pre-training for End-to-End Spoken Language Understanding",
+  "authors": "Loren Lugosch, Mirco Ravanelli, Patrick Ignoto, Vikrant Singh Tomar, Yoshua Bengio"
+ },
+ "1901.01590": {
+  "title": "Improving Unsupervised Word-by-Word Translation with Language Model and Denoising Autoencoder",
+  "authors": "Yunsu Kim, Jiahui Geng, Hermann Ney"
+ },
+ "1902.10246": {
+  "title": "Fixed-Size Ordinally Forgetting Encoding Based Word Sense Disambiguation",
+  "authors": "Xi Zhu, Mingbin Xu, Hui Jiang"
+ },
+ "1902.08830": {
+  "title": "Categorization in the Wild: Generalizing Cognitive Models to Naturalistic Data across Languages",
+  "authors": "Lea Frermann, Mirella Lapata"
+ },
+ "1910.14589": {
+  "title": "Machine Translation of Restaurant Reviews: New Corpus for Domain Adaptation and Robustness",
+  "authors": "Alexandre B\u00e9rard, Ioan Calapodescu, Marc Dymetman, Claude Roux, Jean-Luc Meunier, Vassilina Nikoulina"
+ },
+ "1906.05685": {
+  "title": "A Focus on Neural Machine Translation for African Languages",
+  "authors": "Laura Martinus, Jade Z. Abbott"
+ },
+ "1906.06349": {
+  "title": "On the Computational Power of RNNs",
+  "authors": "Samuel A. Korsky, Robert C. Berwick"
+ },
+ "1809.03695": {
+  "title": "Evaluating Multimodal Representations on Sentence Similarity: vSTS, Visual Semantic Textual Similarity Dataset",
+  "authors": "Oier Lopez de Lacalle, Aitor Soroa, Eneko Agirre"
+ },
+ "1810.02229": {
+  "title": "Italian Event Detection Goes Deep Learning",
+  "authors": "Tommaso Caselli"
+ },
+ "1908.07491": {
+  "title": "Controversy in Context",
+  "authors": "Benjamin Sznajder, Ariel Gera, Yonatan Bilu, Dafna Sheinwald, Ella Rabinovich, Ranit Aharonov, David Konopnicki, Noam Slonim"
+ },
+ "1908.07721": {
+  "title": "Fine-tuning BERT for Joint Entity and Relation Extraction in Chinese Medical Text",
+  "authors": "Kui Xue, Yangming Zhou, Zhiyuan Ma, Tong Ruan, Huanhuan Zhang, Ping He"
+ },
+ "1810.13414": {
+  "title": "Extracting Linguistic Resources from the Web for Concept-to-Text Generation",
+  "authors": "Gerasimos Lampouras, Ion Androutsopoulos"
+ },
+ "1901.09501": {
+  "title": "Data-to-Text Generation with Style Imitation",
+  "authors": "Shuai Lin, Wentao Wang, Zichao Yang, Xiaodan Liang, Frank F. Xu, Eric Xing, Zhiting Hu"
+ },
+ "1903.00384": {
+  "title": "Data-driven Approach for Quality Evaluation on Knowledge Sharing Platform",
+  "authors": "Lu Xu, Jinhai Xiang, Yating Wang, Fuchuan Ni"
+ },
+ "1908.05925": {
+  "title": "Incorporating Word and Subword Units in Unsupervised Machine Translation Using Language Model Rescoring",
+  "authors": "Zihan Liu, Yan Xu, Genta Indra Winata, Pascale Fung"
+ },
+ "1908.06024": {
+  "title": "Tackling Online Abuse: A Survey of Automated Abuse Detection Methods",
+  "authors": "Pushkar Mishra, Helen Yannakoudakis, Ekaterina Shutova"
+ },
+ "1908.06893": {
+  "title": "Automated email Generation for Targeted Attacks using Natural Language",
+  "authors": "Avisha Das, Rakesh Verma"
+ },
+ "1908.11049": {
+  "title": "Multilingual and Multi-Aspect Hate Speech Analysis",
+  "authors": "Nedjma Ousidhoum, Zizheng Lin, Hongming Zhang, Yangqiu Song, Dit-Yan Yeung"
+ },
+ "1908.10090": {
+  "title": "On NMT Search Errors and Model Errors: Cat Got Your Tongue?",
+  "authors": "Felix Stahlberg, Bill Byrne"
+ },
+ "1910.12203": {
+  "title": "Do Sentence Interactions Matter? Leveraging Sentence Level Representations for Fake News Classification",
+  "authors": "Vaibhav Vaibhav, Raghuram Mandyam Annasamy, Eduard Hovy"
+ },
+ "1910.07154": {
+  "title": "Unsupervised Question Answering for Fact-Checking",
+  "authors": "Mayank Jobanputra"
+ },
+ "1910.01160": {
+  "title": "Identifying Nuances in Fake News vs. Satire: Using Semantic and Linguistic Cues",
+  "authors": "Or Levi, Pedram Hosseini, Mona Diab, David A. Broniatowski"
+ },
+ "1909.11232": {
+  "title": "Sign Language Recognition Analysis using Multimodal Data",
+  "authors": "Al Amin Hosain, Panneer Selvam Santhalingam, Parth Pathak, Jana Kosecka, Huzefa Rangwala"
+ },
+ "1909.09070": {
+  "title": "Look, Read and Enrich. Learning from Scientific Figures and their Captions",
+  "authors": "Jose Manuel Gomez-Perez, Raul Ortega"
+ },
+ "1909.03087": {
+  "title": "ACUTE-EVAL: Improved Dialogue Evaluation with Optimized Questions and Multi-turn Comparisons",
+  "authors": "Margaret Li, Jason Weston, Stephen Roller"
+ },
+ "1910.02001": {
+  "title": "Predicting the Role of Political Trolls in Social Media",
+  "authors": "Atanas Atanasov, Gianmarco De Francisci Morales, Preslav Nakov"
+ },
+ "1909.08250": {
+  "title": "Natural Language Generation for Non-Expert Users",
+  "authors": "Van Duc Nguyen, Tran Cao Son, Enrico Pontelli"
+ },
+ "1910.10670": {
+  "title": "Efficient Dynamic WFST Decoding for Personalized Language Models",
+  "authors": "Jun Liu, Jiedan Zhu, Vishal Kathuria, Fuchun Peng"
+ },
+ "1903.10548": {
+  "title": "Recognizing Arrow Of Time In The Short Stories",
+  "authors": "Fahimeh Hosseini, Hosein Fooladi, Mohammad Reza Samsami"
+ },
+ "1910.02677": {
+  "title": "Controllable Sentence Simplification",
+  "authors": "Louis Martin, Beno\u00eet Sagot, \u00c9ric de la Clergerie, Antoine Bordes"
+ },
+ "1904.02954": {
+  "title": "Alternative Weighting Schemes for ELMo Embeddings",
+  "authors": "Nils Reimers, Iryna Gurevych"
+ },
+ "1912.06905": {
+  "title": "Long-length Legal Document Classification",
+  "authors": "Lulu Wan, George Papageorgiou, Michael Seddon, Mirko Bernardoni"
+ },
+ "2004.04124": {
+  "title": "LadaBERT: Lightweight Adaptation of BERT through Hybrid Model Compression",
+  "authors": "Yihuan Mao, Yujing Wang, Chufan Wu, Chen Zhang, Yang Wang, Yaming Yang, Quanlu Zhang, Yunhai Tong, Jing Bai"
+ },
+ "1911.09241": {
+  "title": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets",
+  "authors": "Saku Sugawara, Pontus Stenetorp, Kentaro Inui, Akiko Aizawa"
+ },
+ "1912.00342": {
+  "title": "Machines Getting with the Program: Understanding Intent Arguments of Non-Canonical Directives",
+  "authors": "Won Ik Cho, Young Ki Moon, Sangwhan Moon, Seok Min Kim, Nam Soo Kim"
+ },
+ "1911.11025": {
+  "title": "Women, politics and Twitter: Using machine learning to change the discourse",
+  "authors": "Lana Cuthbertson, Alex Kearney, Riley Dawson, Ashia Zawaduk, Eve Cuthbertson, Ann Gordon-Tighe, Kory W Mathewson"
+ },
+ "2002.06851": {
+  "title": "GameWikiSum: a Novel Large Multi-Document Summarization Dataset",
+  "authors": "Diego Antognini, Boi Faltings"
+ },
+ "2004.02401": {
+  "title": "Applying Cyclical Learning Rate to Neural Machine Translation",
+  "authors": "Choon Meng Lee, Jianfeng Liu, Wei Peng"
+ },
+ "2003.13016": {
+  "title": "A Dataset of German Legal Documents for Named Entity Recognition",
+  "authors": "Elena Leitner, Georg Rehm, Juli\u00e1n Moreno-Schneider"
+ },
+ "2003.04978": {
+  "title": "Fake News Detection with Different Models",
+  "authors": "Sairamvinay Vijayaraghavan, Ye Wang, Zhiyuan Guo, John Voong, Wenda Xu, Armand Nasseri, Jiaru Cai, Linda Li, Kevin Vuong, Eshan Wadhwa"
+ },
+ "2003.07568": {
+  "title": "XPersona: Evaluating Multilingual Personalized Chatbot",
+  "authors": "Zhaojiang Lin, Zihan Liu, Genta Indra Winata, Samuel Cahyawijaya, Andrea Madotto, Yejin Bang, Etsuko Ishii, Pascale Fung"
+ },
+ "2003.09244": {
+  "title": "Language Technology Programme for Icelandic 2019-2023",
+  "authors": "Anna Bj\u00f6rk Nikul\u00e1sd\u00f3ttir, J\u00f3n Gu\u00f0nason, Anton Karl Ingason, Hrafn Loftsson, Eir\u00edkur R\u00f6gnvaldsson, Einar Freyr Sigur\u00f0sson, Stein\u00fe\u00f3r Steingr\u00edmsson"
+ },
+ "2002.12699": {
+  "title": "Automatic Section Recognition in Obituaries",
+  "authors": "Valentino Sabbatino, Laura Bostan, Roman Klinger"
+ },
+ "2003.03131": {
+  "title": "Morfessor EM+Prune: Improved Subword Segmentation with Expectation Maximization and Pruning",
+  "authors": "Stig-Arne Gr\u00f6nroos, Sami Virpioja, Mikko Kurimo"
+ },
+ "1912.06203": {
+  "title": "ManiGAN: Text-Guided Image Manipulation",
+  "authors": "Bowen Li, Xiaojuan Qi, Thomas Lukasiewicz, Philip H. S. Torr"
+ },
+ "1912.11637": {
+  "title": "Explicit Sparse Transformer: Concentrated Attention Through Explicit Selection",
+  "authors": "Guangxiang Zhao, Junyang Lin, Zhiyuan Zhang, Xuancheng Ren, Qi Su, Xu Sun"
+ },
+ "1911.09247": {
+  "title": "How to Ask Better Questions? A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions",
+  "authors": "Zewei Chu, Mingda Chen, Jing Chen, Miaosen Wang, Kevin Gimpel, Manaal Faruqui, Xiance Si"
+ },
+ "1912.02866": {
+  "title": "Classifying Diagrams and Their Parts using Graph Neural Networks: A Comparison of Crowd-Sourced and Expert Annotations",
+  "authors": "Tuomo Hiippala"
+ },
+ "1911.12237": {
+  "title": "SAMSum Corpus: A Human-annotated Dialogue Dataset for Abstractive Summarization",
+  "authors": "Bogdan Gliwa, Iwona Mochol, Maciej Biesek, Aleksander Wawer"
+ },
+ "1911.11899": {
+  "title": "Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction",
+  "authors": "Yang Li, Guodong Long, Tao Shen, Tianyi Zhou, Lina Yao, Huan Huo, Jing Jiang"
+ },
+ "1911.02747": {
+  "title": "Query-bag Matching with Mutual Coverage for Information-seeking Conversations in E-commerce",
+  "authors": "Zhenxin Fu, Feng Ji, Wenpeng Hu, Wei Zhou, Dongyan Zhao, Haiqing Chen, Rui Yan"
+ },
+ "1911.04474": {
+  "title": "TENER: Adapting Transformer Encoder for Named Entity Recognition",
+  "authors": "Hang Yan, Bocao Deng, Xiaonan Li, Xipeng Qiu"
+ },
+ "1911.10742": {
+  "title": "End-to-End Trainable Non-Collaborative Dialog System",
+  "authors": "Yu Li, Kun Qian, Weiyan Shi, Zhou Yu"
+ },
+ "2002.09616": {
+  "title": "\"Wait, I'm Still Talking!\" Predicting the Dialogue Interaction Behavior Using Imagine-Then-Arbitrate Model",
+  "authors": "Zehao Lin, Shaobo Cui, Guodun Li, Xiaoming Kang, Feng Ji, Fenglin Li, Zhongzhou Zhao, Haiqing Chen, Yin Zhang"
+ },
+ "2004.04478": {
+  "title": "Recommendation Chart of Domains for Cross-Domain Sentiment Analysis:Findings of A 20 Domain Study",
+  "authors": "Akash Sheoran, Diptesh Kanojia, Aditya Joshi, Pushpak Bhattacharyya"
+ },
+ "1912.10162": {
+  "title": "Design and implementation of an open source Greek POS Tagger and Entity Recognizer using spaCy",
+  "authors": "Eleni Partalidou, Eleftherios Spyromitros-Xioufis, Stavros Doropoulos, Stavros Vologiannidis, Konstantinos I. Diamantaras"
+ },
+ "1911.09753": {
+  "title": "Reinforcing an Image Caption Generator Using Off-Line Human Feedback",
+  "authors": "Paul Hongsuck Seo, Piyush Sharma, Tomer Levinboim, Bohyung Han, Radu Soricut"
+ },
+ "2003.12139": {
+  "title": "Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets",
+  "authors": "Yunpeng Zhao, Mattia Prosperi, Tianchen Lyu, Yi Guo, Jiang Bian"
+ },
+ "2004.01970": {
+  "title": "BAE: BERT-based Adversarial Examples for Text Classification",
+  "authors": "Siddhant Garg, Goutham Ramakrishnan"
+ },
+ "1911.03324": {
+  "title": "Transforming Wikipedia into Augmented Data for Query-Focused Summarization",
+  "authors": "Haichao Zhu, Li Dong, Furu Wei, Bing Qin, Ting Liu"
+ },
+ "2003.00864": {
+  "title": "Pathological speech detection using x-vector embeddings",
+  "authors": "Catarina Botelho, Francisco Teixeira, Thomas Rolland, Alberto Abad, Isabel Trancoso"
+ },
+ "1911.03977": {
+  "title": "Multimodal Intelligence: Representation Learning, Information Fusion, and Applications",
+  "authors": "Chao Zhang, Zichao Yang, Xiaodong He, Li Deng"
+ },
+ "1912.04979": {
+  "title": "Advances in Online Audio-Visual Meeting Transcription",
+  "authors": "Takuya Yoshioka, Igor Abramovski, Cem Aksoylar, Zhuo Chen, Moshe David, Dimitrios Dimitriadis, Yifan Gong, Ilya Gurvich, Xuedong Huang, Yan Huang, Aviv Hurvitz, Li Jiang, Sharon Koubi, Eyal Krupka, Ido Leichter, Changliang Liu, Partha Parthasarathy, Alon Vinnikov, Lingfeng Wu, Xiong Xiao, Wayne Xiong, Huaming Wang, Zhenghao Wang, Jun Zhang, Yong Zhao, Tianyan Zhou"
+ },
+ "1912.00239": {
+  "title": "Neural language modeling of free word order argument structure",
+  "authors": "Charlotte Rochereau, Beno\u00eet Sagot, Emmanuel Dupoux"
+ },
+ "2003.11687": {
+  "title": "Common-Knowledge Concept Recognition for SEVA",
+  "authors": "Jitin Krishnan, Patrick Coronado, Hemant Purohit, Huzefa Rangwala"
+ },
+ "1911.12893": {
+  "title": "GitHub Typo Corpus: A Large-Scale Multilingual Dataset of Misspellings and Grammatical Errors",
+  "authors": "Masato Hagiwara, Masato Mita"
+ },
+ "1912.07076": {
+  "title": "Multilingual is not enough: BERT for Finnish",
+  "authors": "Antti Virtanen, Jenna Kanerva, Rami Ilo, Jouni Luoma, Juhani Luotolahti, Tapio Salakoski, Filip Ginter, Sampo Pyysalo"
+ },
+ "1912.07940": {
+  "title": "To What Extent are Name Variants Used as Named Entities in Turkish Tweets?",
+  "authors": "Dilek K\u00fc\u00e7\u00fck"
+ },
+ "1911.01940": {
+  "title": "Deepening Hidden Representations from Pre-trained Language Models",
+  "authors": "Junjie Yang, Hai Zhao"
+ },
+ "1911.03854": {
+  "title": "r/Fakeddit: A New Multimodal Benchmark Dataset for Fine-grained Fake News Detection",
+  "authors": "Kai Nakamura, Sharon Levy, William Yang Wang"
+ },
+ "1911.03090": {
+  "title": "What Would Elsa Do? Freezing Layers During Transformer Fine-Tuning",
+  "authors": "Jaejun Lee, Raphael Tang, Jimmy Lin"
+ },
+ "2002.04815": {
+  "title": "Utilizing BERT Intermediate Layers for Aspect Based Sentiment Analysis and Natural Language Inference",
+  "authors": "Youwei Song, Jiahai Wang, Zhiwei Liang, Zhiyue Liu, Tao Jiang"
+ },
+ "2002.04326": {
+  "title": "ReClor: A Reading Comprehension Dataset Requiring Logical Reasoning",
+  "authors": "Weihao Yu, Zihang Jiang, Yanfei Dong, Jiashi Feng"
+ },
+ "2002.04374": {
+  "title": "Convolutional Neural Networks and a Transfer Learning Strategy to Classify Parkinson's Disease from Speech in Three Different Languages",
+  "authors": "J. C. V\u00e1squez-Correa, T. Arias-Vergara, C. D. Rios-Urrego, M. Schuster, J. Rusz, J. R. Orozco-Arroyave, E. N\u00f6th"
+ },
+ "2002.00175": {
+  "title": "UIT-ViIC: A Dataset for the First Evaluation on Vietnamese Image Captioning",
+  "authors": "Quan Hoang Lam, Quang Duy Le, Kiet Van Nguyen, Ngan Luu-Thuy Nguyen"
+ },
+ "2003.13028": {
+  "title": "Abstractive Summarization with Combination of Pre-trained Sequence-to-Sequence and Saliency Models",
+  "authors": "Itsumi Saito, Kyosuke Nishida, Kosuke Nishida, Junji Tomita"
+ },
+ "2004.00809": {
+  "title": "Mapping Languages and Demographics with Georeferenced Corpora",
+  "authors": "Jonathan Dunn, Ben Adams"
+ },
+ "2004.04060": {
+  "title": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition",
+  "authors": "Stanislav Peshterliev, Christophe Dupuy, Imre Kiss"
+ },
+ "2003.08437": {
+  "title": "A Corpus of Adpositional Supersenses for Mandarin Chinese",
+  "authors": "Siyao Peng, Yang Liu, Yilun Zhu, Austin Blodgett, Yushi Zhao, Nathan Schneider"
+ },
+ "1912.11585": {
+  "title": "THUEE system description for NIST 2019 SRE CTS Challenge",
+  "authors": "Yi Liu, Tianyu Liang, Can Xu, Xianwei Zhang, Xianhong Chen, Wei-Qiang Zhang, Liang He, Dandan song, Ruyun Li, Yangcheng Wu, Peng Ouyang, Shouyi Yin"
+ },
+ "1911.10401": {
+  "title": "A Transformer-based approach to Irony and Sarcasm detection",
+  "authors": "Rolandos Alexandros Potamias, Georgios Siolas, Andreas - Georgios Stafylopatis"
+ },
+ "1911.04873": {
+  "title": "Can Neural Networks Learn Symbolic Rewriting?",
+  "authors": "Bartosz Piotrowski, Josef Urban, Chad E. Brown, Cezary Kaliszyk"
+ },
+ "1911.03642": {
+  "title": "Towards Understanding Gender Bias in Relation Extraction",
+  "authors": "Andrew Gaut, Tony Sun, Shirlyn Tang, Yuxin Huang, Jing Qian, Mai ElSherief, Jieyu Zhao, Diba Mirza, Elizabeth Belding, Kai-Wei Chang, William Yang Wang"
+ },
+ "2001.04346": {
+  "title": "Asymmetrical Hierarchical Networks with Attentive Interactions for Interpretable Review-Based Recommendation",
+  "authors": "Xin Dong, Jingchao Ni, Wei Cheng, Zhengzhang Chen, Bo Zong, Dongjin Song, Yanchi Liu, Haifeng Chen, Gerard de Melo"
+ },
+ "2002.06854": {
+  "title": "HotelRec: a Novel Very Large-Scale Hotel Recommendation Dataset",
+  "authors": "Diego Antognini, Boi Faltings"
+ },
+ "2001.05540": {
+  "title": "Insertion-Deletion Transformer",
+  "authors": "Laura Ruis, Mitchell Stern, Julia Proskurnia, William Chan"
+ },
+ "2004.02143": {
+  "title": "Reinforced Multi-task Approach for Multi-hop Question Generation",
+  "authors": "Deepak Gupta, Hardik Chauhan, Akella Ravi Tej, Asif Ekbal, Pushpak Bhattacharyya"
+ },
+ "2003.07459": {
+  "title": "Offensive Language Identification in Greek",
+  "authors": "Zeses Pitenis, Marcos Zampieri, Tharindu Ranasinghe"
+ },
+ "1911.06919": {
+  "title": "Improved Document Modelling with a Neural Discourse Parser",
+  "authors": "Fajri Koto, Jey Han Lau, Timothy Baldwin"
+ },
+ "2003.11531": {
+  "title": "The Medical Scribe: Corpus Development and Model Performance Analyses",
+  "authors": "Izhak Shafran, Nan Du, Linh Tran, Amanda Perry, Lauren Keyes, Mark Knichel, Ashley Domin, Lei Huang, Yuhui Chen, Gang Li, Mingqiu Wang, Laurent El Shafey, Hagen Soltau, Justin S. Paul"
+ },
+ "2004.02363": {
+  "title": "Exploring Early Prediction of Buyer-Seller Negotiation Outcomes",
+  "authors": "Kushal Chawla, Gale Lucas, Jonathan May, Jonathan Gratch"
+ }
+}

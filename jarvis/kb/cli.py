@@ -2,24 +2,19 @@
 kb — the jarvis command line.
 
 The index mirrors two folders you manage yourself: your Obsidian vault and
-your papers folder. There is no add or
-remove command — save a file there to add it, delete the file to remove it.
-MCP clients reach the index through jarvis-mcp, which they start themselves.
+your papers folder. There is no add or remove command: save a file there to
+add it, delete the file to remove it. `kb serve` syncs both folders when it
+starts and every `sync_minutes` after that. MCP clients reach the index
+through jarvis-mcp, which they start themselves.
 
 Subcommands:
-  serve           Run the index server and keep it in sync (leave running)
-  sync            Run one sync pass now
-  rebuild         Recreate the whole index from the two folders
-  list            List indexed papers (--notes for vault notes/records)
-  stats           Show document and chunk counts
-  schema [key]    Show which metadata keys/values exist (your record ontology)
-  status          Show whether `kb serve` is running and how its last sync went
-  doctor          Diagnose index health
+  serve     Run the index server and keep it in sync (leave running)
+  rebuild   Recreate the whole index from the two folders
+  doctor    Check that everything works: kb serve, the last sync, the index,
+            and frontmatter keys that look like typos
 
 Examples:
   uv run kb serve
-  uv run kb list --notes --category job_application --status rejected
-  uv run kb schema status
   uv run kb doctor
 """
 
@@ -30,7 +25,7 @@ from jarvis.core.errors import ConfigError
 from jarvis.kb.store import allow_direct_index_access
 
 
-# ── Sync and rebuild ──────────────────────────────────────────────────────────
+# ── Rebuild ───────────────────────────────────────────────────────────────────
 
 
 def _print_counts(counts: dict[str, int]) -> None:
@@ -40,15 +35,6 @@ def _print_counts(counts: dict[str, int]) -> None:
         f"  papers: +{counts['papers_added']} new, ~{counts['papers_updated']} changed, "
         f"→{counts['papers_moved']} moved, -{counts['papers_deleted']} removed"
     )
-
-
-def cmd_sync() -> None:
-    from jarvis.core.config import get_config
-    from .mirror import sync_all
-
-    cfg = get_config()
-    print(f"Syncing {cfg.vault_path} and {cfg.papers_dir or '(no papers_dir set)'}...", flush=True)
-    _print_counts(sync_all(cfg))
 
 
 def cmd_rebuild() -> None:
@@ -75,94 +61,6 @@ def cmd_rebuild() -> None:
     )
 
 
-# ── Inspection ────────────────────────────────────────────────────────────────
-
-
-def cmd_list(args: argparse.Namespace) -> None:
-    """List indexed papers, or vault notes/records with --notes."""
-    from jarvis.core.config import get_config
-    from .frontmatter import display_tags
-    from .metadata import doi_url
-    from .store import get_store, list_documents
-
-    doc_type = "note" if args.notes else "paper"
-    documents = list_documents(
-        limit=args.limit,
-        doc_type=doc_type,
-        category=args.category,
-        status=args.status,
-        entity=args.entity,
-        store=get_store(),
-    )
-    if not documents:
-        print(f"No matching {'notes' if args.notes else 'papers'} in the knowledge base.")
-        return
-
-    vault = get_config().vault_path
-    for d in documents:
-        print(f"{d.get('title', 'untitled')}  [{d.get('chunk_count', '?')} chunks]")
-        if doc_type == "paper":
-            print(f"  {d.get('file_path') or d.get('source', 'no source')}")
-            if d.get("authors"):
-                print(f"  Authors: {d['authors']}")
-            if d.get("doi"):
-                print(f"  DOI: {doi_url(d['doi'])}")
-        else:
-            print(f"  {vault / d.get('file_path', '')}")
-            record = " · ".join(
-                str(d[field]) for field in ("category", "entity", "status") if d.get(field)
-            )
-            if record:
-                print(f"  {record}")
-            if d.get("event_date"):
-                print(f"  Date: {d['event_date']}")
-            if d.get("tags"):
-                print(f"  Tags: {display_tags(d['tags'])}")
-        print()
-
-
-def cmd_stats() -> None:
-    from .store import count, count_unique_documents, get_store
-
-    store = get_store()
-    papers = count_unique_documents("paper", "source", store)
-    notes = count_unique_documents("note", "file_path", store)
-    print(f"Documents:  {papers} papers · {notes} notes")
-    print(f"Chunks:     {count(store)} total")
-
-
-def cmd_schema(args: argparse.Namespace) -> None:
-    """
-    Show the metadata keys present in the store, or one key's distinct values.
-
-    This exists to make your own ontology visible. jarvis enforces no
-    vocabulary for record types or statuses, which means a typo
-    ("stauts: rejected") becomes its own key that silently never matches a
-    filter — listing what is actually there is how you catch that.
-    """
-    from .store import get_store, metadata_key_counts, metadata_value_counts
-
-    store = get_store()
-    if args.key:
-        values = metadata_value_counts(args.key, store)
-        if not values:
-            print(f"No chunks carry the metadata key {args.key!r}.")
-            return
-        print(f"{args.key}:")
-        for value, chunk_count in sorted(values.items(), key=lambda pair: -pair[1]):
-            print(f"  {chunk_count:6d}  {value}")
-        return
-
-    counts = metadata_key_counts(store)
-    if not counts:
-        print("Knowledge base is empty.")
-        return
-    print("Metadata keys (chunk counts). Run `kb schema <key>` to see its values.\n")
-    for key, chunk_count in sorted(counts.items(), key=lambda pair: (-pair[1], pair[0])):
-        marker = "  (custom frontmatter)" if key.startswith("x_") else ""
-        print(f"  {chunk_count:6d}  {key}{marker}")
-
-
 # ── Doctor ────────────────────────────────────────────────────────────────────
 
 # Everything that touches the vector index runs here, in a child process.
@@ -174,10 +72,13 @@ _DOCTOR_PROBE = """
 import json
 from jarvis.core.config import get_config
 from jarvis.core.errors import RAGError
-from jarvis.kb.store import _server_client, allow_direct_index_access, count, get_store, search
+from jarvis.kb.store import (
+    _server_client, allow_direct_index_access, count, count_unique_documents, custom_key_notes,
+    get_store, search,
+)
 
-result = {"opened": False, "count": None, "search_ok": None, "error": None,
-          "via_server": None}
+result = {"opened": False, "count": None, "papers": None, "notes": None, "lone_keys": {},
+          "search_ok": None, "error": None, "via_server": None}
 try:
     try:
         _server_client(get_config().server_port)
@@ -190,6 +91,10 @@ try:
     result["opened"] = True
     result["count"] = count(store)
     if result["count"]:
+        result["papers"] = count_unique_documents("paper", "source", store)
+        result["notes"] = count_unique_documents("note", "file_path", store)
+        result["lone_keys"] = {key: paths[0] for key, paths in custom_key_notes(store).items()
+                               if len(paths) == 1}
         try:
             search("diagnostic probe query", n_results=1, store=store, rerank=False)
             result["search_ok"] = True
@@ -236,10 +141,17 @@ def _run_doctor_probe() -> "dict | None":
 
 def cmd_doctor() -> None:
     """
-    Diagnose index health: open the store (exercises the version and
-    embedding-model checks), count chunks, then probe a real search (exercises
-    corruption detection). Exits non-zero on any failure so this is scriptable.
+    Check that everything works, and say what to do about anything that does not.
+
+    In order: whether `kb serve` is running, how its last sync went, whether
+    the index opens (which checks the version and the embedding model), how
+    many papers, notes and chunks it holds, whether a real search works
+    (which detects a corrupted index), and which custom frontmatter keys only
+    one note uses, since that is what a typo looks like. Exits non-zero on
+    any failure, so it can be used in scripts.
     """
+    from .serve import LOG_DIR, last_sync
+
     print("Checking knowledge base...", flush=True)
     result = _run_doctor_probe()
 
@@ -247,25 +159,42 @@ def cmd_doctor() -> None:
         print(_INDEX_UNREADABLE.format(signal="SIGBUS/SIGSEGV"), file=sys.stderr)
         sys.exit(1)
 
-    if not result["opened"]:
-        print(f"✗ Failed to open store: {result['error']}", file=sys.stderr)
-        sys.exit(1)
-    print("✓ Store opened (built by this version, embedding model matches)")
+    # kb serve and its last sync.
     if result.get("via_server"):
         print("✓ kb serve is running (jarvis-mcp uses it)")
     elif result.get("via_server") is False:
         print("• kb serve is NOT running — checked the index files directly.\n"
               "  jarvis-mcp needs it: uv run kb serve")
+    sync_ok, sync_line = last_sync()
+    print(f"{'✓' if sync_ok else '✗'} {sync_line}")
 
-    print(f"✓ {result['count']} chunk(s) indexed")
-    if not result["count"]:
-        print("Knowledge base is empty — run `uv run kb sync` to index your folders.")
-        return
-
-    if result["search_ok"] is False:
-        print(f"✗ Search failed:\n  {result['error']}", file=sys.stderr)
+    # The index itself.
+    if not result["opened"]:
+        print(f"✗ Failed to open store: {result['error']}", file=sys.stderr)
         sys.exit(1)
-    print("✓ Search probe succeeded")
+    print("✓ Store opened (built by this version, embedding model matches)")
+    if not result["count"]:
+        print("• The knowledge base is empty. Start `uv run kb serve`, which indexes\n"
+              "  your folders when it starts, or run `uv run kb rebuild`.")
+    else:
+        print(f"✓ {result['papers']} papers · {result['notes']} notes · {result['count']} chunks")
+        if result["search_ok"] is False:
+            print(f"✗ Search failed:\n  {result['error']}", file=sys.stderr)
+            sys.exit(1)
+        print("✓ Search probe succeeded")
+
+    # Frontmatter keys that only one note uses. jarvis enforces no vocabulary,
+    # so a typo such as "stauts: rejected" becomes a key of its own, and the
+    # note never matches a status filter.
+    lone_keys = result.get("lone_keys") or {}
+    if lone_keys:
+        print("• Frontmatter keys used by only one note. Check for typos:")
+        for key, path in sorted(lone_keys.items()):
+            print(f"    {key.removeprefix('x_')}:  in {path}")
+
+    print(f"\nLog: {LOG_DIR / 'serve.log'}")
+    if not sync_ok:
+        sys.exit(1)
 
 
 # ── CLI ───────────────────────────────────────────────────────────────────────
@@ -280,19 +209,8 @@ def main() -> None:
     sub.required = True
 
     sub.add_parser("serve", help="Run the index server and keep it in sync (leave running)")
-    sub.add_parser("sync", help="Run one sync pass now")
     sub.add_parser("rebuild", help="Recreate the whole index from the vault and papers folders")
-    p_list = sub.add_parser("list", help="List indexed papers, or notes/records with --notes")
-    p_list.add_argument("--limit", type=int, default=20)
-    p_list.add_argument("--notes", action="store_true", help="List vault notes/records instead of papers")
-    p_list.add_argument("--category", help="Filter notes by record type, e.g. job_application")
-    p_list.add_argument("--status", help="Filter notes by status, e.g. rejected")
-    p_list.add_argument("--entity", help="Filter notes by organisation or person")
-    sub.add_parser("stats", help="Show document and chunk counts")
-    p_schema = sub.add_parser("schema", help="Show which metadata keys and values exist in the store")
-    p_schema.add_argument("key", nargs="?", help="Show the distinct values of one key")
-    sub.add_parser("status", help="Show whether kb serve is running and how its last sync went")
-    sub.add_parser("doctor", help="Diagnose index health")
+    sub.add_parser("doctor", help="Check kb serve, the last sync, the index and frontmatter keys")
 
     args = parser.parse_args()
 
@@ -310,15 +228,8 @@ def main() -> None:
     # server is the thing that is broken.
     allow_direct_index_access()
 
-    from .serve import print_status
-
     dispatch = {
-        "sync":    cmd_sync,
         "rebuild": cmd_rebuild,
-        "list":    lambda: cmd_list(args),
-        "stats":   cmd_stats,
-        "schema":  lambda: cmd_schema(args),
-        "status":  print_status,
         "doctor":  cmd_doctor,
     }
     try:

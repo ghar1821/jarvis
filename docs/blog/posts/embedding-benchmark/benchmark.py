@@ -87,6 +87,12 @@ def parse_args() -> argparse.Namespace:
              "(Qwen3-Embedding does), and nothing otherwise. Pass '' to turn it off.",
     )
     parser.add_argument(
+        "--document-prefix", default="",
+        help="Instruction put before every chunk when it is embedded, such as EmbeddingGemma's "
+             "'title: none | text: '. jarvis has no such setting today, so the default is none. "
+             "It is passed to sentence-transformers as the encode prompt, so the stored text is unchanged.",
+    )
+    parser.add_argument(
         "--variants", default="dense:off",
         help="The search setups to score, as a comma-separated list of RETRIEVAL:RERANKER pairs. "
              "RETRIEVAL is 'dense' or 'hybrid'. RERANKER is 'off' or a cross-encoder model name, "
@@ -161,6 +167,28 @@ def model_download_mb(model_name: str) -> float | None:
     except Exception:
         pass
     return None
+
+
+def add_document_prefix(document_prefix: str) -> None:
+    """
+    Make jarvis embed every chunk with document_prefix in front of it.
+
+    jarvis builds its embedding model with build_embeddings(), which only knows a query prefix.
+    This wraps that function so the model it returns also passes document_prefix
+    to sentence-transformers whenever it embeds documents.
+    Queries keep their own prefix, because jarvis embeds them with separate settings.
+    """
+    original_build_embeddings = store_module.build_embeddings
+
+    def build_embeddings_with_document_prefix(*call_args, **call_kwargs):
+        embeddings = original_build_embeddings(*call_args, **call_kwargs)
+        embeddings.encode_kwargs = {**embeddings.encode_kwargs, "prompt": document_prefix}
+        # Without a query prefix, jarvis leaves query settings at their defaults.
+        # The query would then fall back to the document settings, prefix included, so keep it plain.
+        embeddings.query_encode_kwargs = embeddings.query_encode_kwargs or {"normalize_embeddings": True}
+        return embeddings
+
+    store_module.build_embeddings = build_embeddings_with_document_prefix
 
 
 def use_benchmark_config(config: Config) -> None:
@@ -361,6 +389,9 @@ def main() -> None:
             chunk_overlap_tokens=args.chunk_overlap_tokens,
             rag_dir=rag_dir,
         )
+        if args.document_prefix:
+            # This changes how jarvis builds its embedding model, so every chunk is embedded with the prefix.
+            add_document_prefix(args.document_prefix)
         use_benchmark_config(config)
 
         # The same embedding model object jarvis builds, on the device jarvis picks.
@@ -447,6 +478,11 @@ def main() -> None:
         "embed_parameters": parameters,
         "embed_download_mb": model_download_mb(args.embed_model),
         "query_prefix": args.query_prefix,
+        "document_prefix": args.document_prefix,
+        "embedding_settings": {
+            "documents": {k: v for k, v in embeddings.encode_kwargs.items()},
+            "queries": {k: v for k, v in embeddings.query_encode_kwargs.items()},
+        },
         "rerank_top_n": args.rerank_top_n,
         "n_results": args.n_results,
         "chunk_mode": "tokens",

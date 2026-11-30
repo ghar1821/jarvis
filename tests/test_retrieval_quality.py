@@ -5,7 +5,7 @@ Unlike test_store.py (which checks correctness — doc_type filters, idempotency
 deletes), this file measures *how good* retrieval actually is: given a realistic
 query, does the right document come back near the top? It builds a small fixture
 corpus of paper summaries and markdown notes, runs a fixed set of golden queries
-through the real search() pipeline (embeddings + re-ranking), and reports
+through the real search() pipeline with the default settings, and reports
 hit-rate@5 and MRR@5.
 
 The point is to make retrieval-accuracy changes measurable. Record the metrics
@@ -19,9 +19,9 @@ The corpus deliberately includes:
   - acronym / proper-noun targets (LoRA, Dr. Tanaka) that pure dense retrieval
     tends to miss — this is what hybrid BM25+RRF retrieval (see
     jarvis/kb/store.py::_hybrid_search, gated by [rag] hybrid) targets
-  - author-name queries (e.g. "papers by Vaswani"), which only the
-    embed_header prepended to every paper chunk can satisfy — the dense
-    paper text itself never mentions an author's name
+  - author-name queries (e.g. "papers by Vaswani"). As in a converted PDF,
+    the author names appear once, in the line under the title, and nowhere
+    else in the paper
 
 Runs with the default config (dense search, no re-ranker), the same as
 production. The acronym and author-name queries above are the ones hybrid
@@ -45,10 +45,10 @@ TEST_CHROMA_DIR = Path(__file__).parent / ".chroma"
 # ── Fixture corpus ───────────────────────────────────────────────────────────
 
 # Papers: (source, title, text, authors). authors defaults to "" except where a
-# golden query below specifically targets an author's name — the text alone
-# never mentions authors, so the "title — authors" header embedded on every
-# chunk (as jarvis/kb/mirror.py's index_paper_file does) is the only thing that
-# can make an author-name query hit.
+# golden query below specifically targets an author's name. The fixture indexes
+# each paper the way jarvis indexes a converted PDF (see _as_converted_pdf):
+# the title as the top heading, the author line under it, then the text, with
+# the title as the header on every chunk, as index_paper_file does.
 _PAPERS = [
     ("paper-transformers", "Attention Is All You Need",
      "We introduce the Transformer, a sequence model based entirely on self-attention "
@@ -174,9 +174,8 @@ _GOLDEN = [
     ("BERT", "paper-bert"),
     ("aggregating model updates without sharing raw data across devices", "paper-federated"),
     ("adaptive per-parameter learning rate", "note-optimisers"),
-    # Author-name queries — the paper text never mentions an author, so
-    # only the embed_header (title + authors, prepended to every chunk) can
-    # make these hit. This is the sentinel for the embed-header migration.
+    # Author-name queries. The names appear only in the author line under
+    # each paper's title, as in a converted PDF, and not on every chunk.
     ("papers by Vaswani", "paper-transformers"),
     ("paper written by Edward Hu on low-rank adaptation", "paper-lora"),
 ]
@@ -205,6 +204,12 @@ def _mrr_at_k(ranked_by_query: list[tuple[str, list[str]]], k: int) -> float:
 
 # ── Seeded corpus fixture ──────────────────────────────────────────────────────
 
+def _as_converted_pdf(title: str, authors: str, text: str) -> str:
+    """Lay a fixture paper out the way pymupdf4llm converts a PDF: title heading, author line, then the text."""
+    author_line = f"{authors}\n\n" if authors else ""
+    return f"# {title}\n\n{author_line}{text}"
+
+
 @pytest.fixture(scope="module")
 def quality_store(embeddings):
     """
@@ -220,9 +225,9 @@ def quality_store(embeddings):
         persist_directory=str(TEST_CHROMA_DIR),
     )
     for source, title, text, authors in _PAPERS:
-        index_text(content=text, doc_type="paper", source=source,
+        index_text(content=_as_converted_pdf(title, authors, text), doc_type="paper", source=source,
                   extra_metadata={"title": title, "authors": authors},
-                  embed_header=f"{title} — {authors}" if authors else title, store=store)
+                  embed_header=title, store=store)
     for source, text in _NOTES:
         index_text(content=text, doc_type="note", source=source, store=store)
     yield store

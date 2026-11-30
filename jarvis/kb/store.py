@@ -36,9 +36,12 @@ of this layout). An index from an older layout is refused with a pointer to
 """
 
 import fcntl
+import re
 import sys
+import unicodedata
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from chromadb.config import Settings
@@ -63,7 +66,9 @@ COLLECTION_NAME = "knowledge_base"
 
 # Bumped whenever the stored layout changes in a way old chunks cannot follow.
 # 2: no "visibility" field, no private, chat or digest chunks.
-INDEX_SCHEMA = 2
+# 3: papers' reference lists are left out.
+# 4: no chunk repeats its header, and papers' headers hold the title only.
+INDEX_SCHEMA = 4
 
 # The shared secret the knowledge-base server checks on every request. It is
 # created by `kb serve` (see jarvis/kb/serve.py) and readable only by you.
@@ -506,6 +511,35 @@ def _splitter(prefix: str = "") -> RecursiveCharacterTextSplitter:
 _MARKDOWN_HEADERS = [("#", "h1"), ("##", "h2"), ("###", "h3")]
 
 
+def _plain_words(text: str) -> str:
+    """
+    Return text as lower-case words of letters and digits, separated by single spaces.
+
+    Markup, accents, punctuation and line breaks are dropped, so two texts can
+    be compared even when one is a heading in bold and the other plain text.
+    """
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(character for character in text if not unicodedata.combining(character)).lower()
+    return " ".join(re.findall(r"[a-z0-9]+", text))
+
+
+def _heading_repeats_header(heading: str, embed_header: str) -> bool:
+    """
+    Say whether a heading repeats the embed header, such as a paper's title.
+
+    pymupdf4llm usually marks a paper's title as its top heading. It can differ
+    a little from the title jarvis holds, for example by a footnote mark, or
+    hold only part of a long title. So the test is loose: a close overall
+    match, or a heading of 12 characters or more that sits inside the header.
+    """
+    heading_words, header_words = _plain_words(heading), _plain_words(embed_header)
+    if not heading_words or not header_words:
+        return False
+    if SequenceMatcher(None, heading_words, header_words).ratio() >= 0.75:
+        return True
+    return len(heading_words) >= 12 and heading_words in header_words
+
+
 def _split_markdown(content: str, embed_header: str = "") -> list[tuple[str, str]]:
     """
     Split content into chunks that respect markdown section boundaries.
@@ -519,7 +553,9 @@ def _split_markdown(content: str, embed_header: str = "") -> list[tuple[str, str
 
     embed_header is the line build_text_documents puts in front of every
     chunk. Together with the breadcrumb, it is subtracted from each section's
-    token budget (see _splitter).
+    token budget (see _splitter). A top heading that repeats it is left out
+    of the breadcrumb: pymupdf4llm marks a paper's title as its top heading,
+    and the title would otherwise be embedded twice in every chunk.
 
     Returns a list of (chunk_text, breadcrumb) pairs.
     """
@@ -532,9 +568,11 @@ def _split_markdown(content: str, embed_header: str = "") -> list[tuple[str, str
     chunks: list[tuple[str, str]] = []
     for section in sections:
         # Build a "H1 › H2 › H3" breadcrumb from whichever header levels are present.
-        breadcrumb = " › ".join(
-            section.metadata[key] for _, key in _MARKDOWN_HEADERS if key in section.metadata
-        )
+        levels = [section.metadata[key] for _, key in _MARKDOWN_HEADERS if key in section.metadata]
+        # Leave out a top heading that only repeats the header.
+        if embed_header and levels and _heading_repeats_header(levels[0], embed_header):
+            levels = levels[1:]
+        breadcrumb = " › ".join(levels)
         # The same lines build_text_documents prepends to each chunk.
         prefix = "\n".join(line for line in (embed_header, breadcrumb) if line)
         for chunk_text in _splitter(prefix).split_text(section.page_content):
@@ -594,11 +632,16 @@ def build_text_documents(
     """
     Chunk content into Documents ready for commit_documents(). Touches nothing.
 
-    embed_header, when set, is prepended to the EMBEDDED text of every chunk
-    (not just the first) — an author-name or title-word query must be able to
-    match any chunk of a long paper, not only its opening one. Metadata is
-    untouched by this; only what gets embedded changes. Vault notes never
-    pass embed_header.
+    embed_header, when set, is put in front of the EMBEDDED text of every
+    chunk, so any chunk of a long document says which document it is from.
+    Papers pass their title. Notes with frontmatter pass their record summary
+    (see frontmatter.record_header). Metadata is untouched by this; only what
+    gets embedded changes.
+
+    A chunk whose own text already holds the whole header, such as a paper's
+    first chunk under its title, does not get it a second time. In the
+    chunking benchmark, repeating the title cost retrieval quality (see
+    docs/blog/posts/chunking-pdfs.md).
     """
     chunks = _split_markdown(content, embed_header)
     if not chunks:
@@ -615,11 +658,14 @@ def build_text_documents(
     # its position and section breadcrumb. When a chunk sits under a heading, we
     # also prepend the breadcrumb to the embedded text so a search for the note
     # topic plus the section topic can match the chunk.
+    header_words = _plain_words(embed_header)
     documents = []
     for index, (chunk_text, breadcrumb) in enumerate(chunks):
         metadata = {**base_metadata, "chunk_index": index, "section": breadcrumb}
         body = f"{breadcrumb}\n{chunk_text}" if breadcrumb else chunk_text
-        page_content = f"{embed_header}\n{body}" if embed_header else body
+        # The header goes in front unless the chunk already says it.
+        holds_header = bool(header_words) and header_words in _plain_words(chunk_text)
+        page_content = f"{embed_header}\n{body}" if embed_header and not holds_header else body
         documents.append(Document(page_content=page_content, metadata=metadata))
     return documents
 
@@ -843,25 +889,28 @@ def search(
     return candidates[:n_results]
 
 
-def metadata_key_counts(store: Chroma | None = None) -> dict[str, int]:
+def custom_key_notes(store: Chroma | None = None) -> dict[str, list[str]]:
     """
-    How many chunks carry each metadata key, for `kb schema`.
+    Return, for each custom frontmatter key, the notes that use it, by vault-relative path.
 
-    The point is to make the user's own ontology visible: which record types,
-    statuses, and custom `x_` fields actually exist in the store, so a typo
-    ("stauts: rejected") shows up as its own key rather than silently never
-    matching a filter.
+    Custom keys are the ones frontmatter.py does not know, stored with an x_
+    prefix (venue: NeurIPS becomes x_venue). `kb doctor` lists a key that only
+    one note uses, because that is what a typo looks like: "stauts: rejected"
+    becomes x_stauts, and the note never matches a status filter.
     """
     s = store or get_store()
-    counts: dict[str, int] = {}
+    notes_by_key: dict[str, set[str]] = {}
     try:
         result = get_all(s._collection, include=["metadatas"])
     except Exception as exc:
         raise _diagnose_kb_error(exc, f"Failed to read metadata: {exc}") from exc
     for meta in result["metadatas"] or []:
+        if meta.get("doc_type") != "note":
+            continue
         for key in meta:
-            counts[key] = counts.get(key, 0) + 1
-    return counts
+            if key.startswith("x_"):
+                notes_by_key.setdefault(key, set()).add(meta.get("file_path", "?"))
+    return {key: sorted(paths) for key, paths in notes_by_key.items()}
 
 
 def metadata_value_counts(key: str, store: Chroma | None = None) -> dict[str, int]:

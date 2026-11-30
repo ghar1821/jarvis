@@ -13,7 +13,7 @@ It does two things:
 
 It runs in the foreground (tmux, its own terminal, or a login item) and
 Ctrl-C stops both. The outcome of every sync is written to
-~/.jarvis/state/serve_status.json, which `kb status` reads.
+~/.jarvis/state/serve_status.json, which `kb doctor` reads.
 
 A plain loop rather than a scheduler library: there is one periodic job, and
 `Event.wait(timeout)` is both the sleep and the shutdown signal.
@@ -274,35 +274,24 @@ def serve() -> None:
     log.info("stopped")
 
 
-# ── `kb status` ───────────────────────────────────────────────────────────────
+# ── The last sync, for `kb doctor` ────────────────────────────────────────────
 
 
-def print_status(status_file: Path = STATUS_FILE) -> None:
-    """Report whether `kb serve` is running and how its last sync went."""
+def last_sync(status_file: Path = STATUS_FILE) -> tuple[bool, str]:
+    """
+    Say how `kb serve`'s last sync went, from the status file.
+
+    Returns (ok, one line for people). ok is False only when the last sync
+    failed: a server that has never run, or has not synced yet, is not a failure.
+    """
     status = read_status(status_file)
     if not status:
-        print("kb serve has never run. Start it with: uv run kb serve")
-        return
-    pid = status.get("pid")
-    try:
-        os.kill(int(pid), 0)
-        state = f"running (pid {pid})"
-    except (OSError, TypeError, ValueError):
-        state = "NOT RUNNING — start it with: uv run kb serve"
-    print(f"kb serve:  {state}, started {status.get('started_at', '?')}")
-
-    last_sync = status.get("last_sync")
-    if not last_sync:
-        print("Last sync: none yet")
-    elif last_sync.get("ok"):
-        changed = {k: v for k, v in last_sync.get("counts", {}).items() if v}
-        summary = ", ".join(f"{k} {v}" for k, v in changed.items()) or "no changes"
-        print(f"Last sync: {last_sync['at']} — {summary}")
-    else:
-        print(f"Last sync: {last_sync['at']} — ⚠️  FAILED: {last_sync.get('error', '?')}")
-
-    log_file = LOG_DIR / "serve.log"
-    print(f"\nLog: {log_file}")
-    if log_file.exists():
-        for line in log_file.read_text(encoding="utf-8", errors="replace").splitlines()[-5:]:
-            print(f"  {line}")
+        return True, "Last sync: none, because kb serve has never run"
+    last = status.get("last_sync")
+    if not last:
+        return True, f"Last sync: none yet (kb serve started {status.get('started_at', '?')})"
+    if not last.get("ok"):
+        return False, f"Last sync FAILED at {last['at']}: {last.get('error', '?')}"
+    changed = {key: value for key, value in last.get("counts", {}).items() if value}
+    summary = ", ".join(f"{key} {value}" for key, value in changed.items()) or "no changes"
+    return True, f"Last sync: {last['at']} ({summary})"

@@ -278,7 +278,7 @@ def index_paper_file(pdf_path: Path, store: Chroma | None = None) -> int:
     notes are indexed alongside the body, and are kept even when the body
     cannot be converted (a scanned PDF with no text layer).
     """
-    from .convert import pdf_to_markdown
+    from .convert import drop_reference_list, pdf_to_markdown
     from .metadata import resolve_pdf_metadata
 
     # absolute(), not resolve(): the entry is keyed on where the file sits in
@@ -307,7 +307,9 @@ def index_paper_file(pdf_path: Path, store: Chroma | None = None) -> int:
         document.metadata.update(file_metadata)
 
     try:
-        body = pdf_to_markdown(resolved)
+        # The reference list is left out of the index: it matches many
+        # searches without answering any of them.
+        body = drop_reference_list(pdf_to_markdown(resolved))
     except ConversionError as exc:
         log.warning("papers: %s", exc)
         body = ""
@@ -317,9 +319,12 @@ def index_paper_file(pdf_path: Path, store: Chroma | None = None) -> int:
             doc_type="paper",
             source=source,
             extra_metadata=file_metadata,
-            # Title and authors on every chunk, so an author-name or title
-            # query can match any part of a long paper.
-            embed_header=f"{title} — {authors}" if authors else title,
+            # The title on every chunk, so a search on the paper's topic can
+            # match any part of it. The authors are left out: the PDF prints
+            # them in the first chunk, and repeating them on every chunk made
+            # retrieval worse in the chunking benchmark
+            # (docs/blog/posts/chunking-pdfs.md).
+            embed_header=title,
         )
 
     if not documents:
