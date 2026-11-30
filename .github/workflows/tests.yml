@@ -36,14 +36,14 @@ jobs:
       - name: Set up Python
         run: uv python install 3.12
 
-      # The KB tests use the real embedding model and cross-encoder re-ranker
-      # rather than mocks (see docs/TESTING.md). Together that's a ~190 MB
-      # download on a cold cache, so keep it between runs.
+      # The KB tests use the real embedding model rather than a mock (see
+      # docs/TESTING.md). It is a ~100 MB download on a cold cache, so keep it
+      # between runs.
       - name: Cache HuggingFace models
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
-          key: huggingface-${{ runner.os }}-granite-embedding-small-english-r2-ms-marco-MiniLM-L6-v2
+          key: huggingface-${{ runner.os }}-granite-embedding-small-english-r2
 
       - name: Install dependencies
         run: uv sync --group dev

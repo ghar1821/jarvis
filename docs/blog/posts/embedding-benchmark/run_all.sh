@@ -26,7 +26,7 @@ run() {
     return
   fi
   echo "running $name ($(date +%H:%M))"
-  uv run --with datasets python "$here/$script" "$@" --out "$out/$name.json" > "$out/$name.log" 2>&1
+  uv run --with datasets --with rank-bm25 python "$here/$script" "$@" --out "$out/$name.json" > "$out/$name.log" 2>&1
 }
 
 embedding_models=(

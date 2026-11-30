@@ -7,12 +7,10 @@
   `uv sync --extra rocm` or `uv sync --extra xpu`. `kb serve`'s log names the
   device, and warns when it falls back to the CPU.
 
-- Added the `has_paper` tool, so your MCP client can check whether you
+- Added the `has_paper` tool, so MCP client can check whether you
   already have a paper before recommending it (PR #6). It takes a DOI, an
-  arXiv ID or a title, and a match on any one counts. DOIs are compared
-  ignoring case, arXiv IDs ignoring the version, and titles ignoring case and
-  punctuation. A match comes back with the file path and the source to pass
-  to `get_document`.
+  arXiv ID or a title, and a match on any one counts. A match comes back with 
+  the file path and the source to pass to `get_document`.
 
 - Jarvis is now a read-only knowledge server for MCP clients (Claude
   Desktop, Google Antigravity, Claude Code, …). The client is the assistant;
@@ -115,7 +113,7 @@
      sections and keys (`[chat]`, `[sync]`, `[rag] chunk_size`,
      `chunk_overlap`, …) are no longer read from anywhere. A
      `private_vault_dirs` line stops jarvis until you delete it. Also delete
-     any `[rag] embed_model`, `query_prefix`, `hybrid` or `rerank_model`
+     any `[rag] embed_model` or `query_prefix`
      line you set before: those are still read, so they would keep the old
      setup instead of the new defaults.
   4. Restart `kb serve`, then your MCP client, so both use the new server
@@ -130,16 +128,6 @@
   the index has a problem. To list papers or notes, ask your MCP client: the
   `list_documents` and `kb_stats` tools do that.
 
-- The default embedding model is now
-  `ibm-granite/granite-embedding-small-english-r2` instead of
-  `BAAI/bge-small-en-v1.5` (PR #6). On the SciFact benchmark of scientific
-  claims it scores 0.743 nDCG@10 against 0.704, and searches stay around
-  50 ms. Keyword (hybrid) search and re-ranking are now off by default. On
-  top of the new model both lowered quality, and hybrid search added 300 to
-  500 ms to every search. Both can be turned back on under `[rag]` with
-  `hybrid = true` and `rerank_model = "<cross-encoder>"`. The method and
-  results are in docs/DESIGN.md, "Choosing the models".
-
 - Chunks are now sized in the embedding model's tokens (PR #6).
   `[rag] chunk_tokens` (default 256) and `chunk_overlap_tokens` (default 32)
   replace the character-based `chunk_size` and `chunk_overlap`.
@@ -147,9 +135,6 @@
 - Removed private vault folders (PR #6). jarvis now indexes every note in
   `vault_path`, and only ever reads inside `vault_path` and `papers_dir`.
   Keep private notes in a separate folder outside the vault.
-
-- `hybrid = "false"` in quotes is now an error, because it used to be read
-  as true (PR #6).
 
 - The index server now requires a token (PR #6). Before, other programs on
   your Mac, and web pages using DNS rebinding, could read or change the whole
@@ -218,25 +203,34 @@
 
 ### MAJOR CHANGES
 
+- The default embedding model is now
+  `ibm-granite/granite-embedding-small-english-r2` instead of
+  `BAAI/bge-small-en-v1.5` (PR #6). See relevant benchmark in `docs/blog/posts/choosing-the-embedding-model.md`.
+
+- Search is now dense only, meaning it matches by meaning just using the
+  embeddings (PR #6). Keyword (hybrid) search is removed, along with the
+  `[rag] hybrid` setting and the `rank-bm25` dependency. With the new model,
+  it made results worse and slowed the search down.
+  Re-ranking is removed too, along with the `[rag] rerank_model` and
+  `rerank_top_n` settings. The fast re-rankers made results worse. The
+  larger re-rankers improved results slightly but made each search take
+  over half a second.
+  Relevant benchmark that leads to this decision is documented in
+  `docs/blog/posts/choosing-the-embedding-model.md`.
+
 - Each chunk of a paper is now embedded with the paper's title exactly once,
   and without its authors (PR #6). Before, every chunk got the title and
   authors in front, plus a headings line that repeated the title. Now a chunk
   whose own text already holds the title gets nothing added, and a top
-  heading that repeats the title is left out of the headings line. On
-  literature searches over 1,000 arXiv papers, the right paper came up in
-  the top 10 for 93.2% of searches instead of 89.7%, and indexing was about
-  20% faster. The authors stay in the paper's first chunk, where the PDF
+  heading that repeats the title is left out of the headings line.
+  The authors stay in the paper's first chunk, where the PDF
   prints them, and in every chunk's metadata, so searches such as "papers by
-  Vaswani on transformers" still find the paper. The benchmark is in
-  docs/blog/posts/chunking-pdfs.md.
+  Vaswani on transformers" still find the paper. Relevant benchmark that leads
+  to this decision is documented in `docs/blog/posts/chunking-pdfs.md`.
 
 - Papers' reference lists are no longer indexed (PR #6). A reference list is
-  full of other papers' titles, so it matched many searches without answering
-  any of them. In a benchmark on 259 arXiv papers, it was about a sixth of
-  the text and 15% of the top 10 search results. Leaving it out helped find
-  the answer within a paper. The list is found by its "References" or
-  "Bibliography" heading, and an appendix after it is kept. The benchmark is
-  in docs/blog/posts/chunking-pdfs.md.
+  full of other papers' titles, so it has the potential to confuse searches.
+  See relevant benchmark in `docs/blog/posts/chunking-pdfs.md`.
 
 - All three providers now stream every request This is what makes a
   turn interruptible, since closing the connection is the only stop generating

@@ -20,7 +20,7 @@ It:
 Like benchmark.py, it builds everything in a temporary folder and never
 touches your own index. Run it from the repository root:
 
-    uv run --with datasets python docs/blog/posts/embedding-benchmark/scale.py \\
+    uv run --with datasets --with rank-bm25 python docs/blog/posts/embedding-benchmark/scale.py \\
         --embed-model ibm-granite/granite-embedding-small-english-r2 --size 30000
 """
 
@@ -39,6 +39,7 @@ os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 import chromadb  # noqa: E402
 import datasets  # noqa: E402
 
+import old_search  # noqa: E402
 import jarvis.kb.store as store_module  # noqa: E402
 from benchmark import MINILM_RERANKER, default_query_prefix, use_benchmark_config  # noqa: E402
 from jarvis.core.config import Config  # noqa: E402
@@ -79,8 +80,6 @@ def main() -> None:
         config = Config(
             embed_model=args.embed_model,
             query_prefix=args.query_prefix,
-            rerank_model=MINILM_RERANKER,
-            hybrid=False,
             rag_dir=Path(tmp),
         )
         use_benchmark_config(config)
@@ -116,18 +115,22 @@ def main() -> None:
             store._collection.add(ids=ids, embeddings=vectors, documents=texts, metadatas=metadatas)
         index_size = store._collection.count()
 
+        # This lets hybrid_search below swap the store's dense search for hybrid search.
+        # It updates the store's similarity_search in place.
+        old_search.install(store)
+
         def dense_search(query):
-            config.hybrid = False
-            return store_module.search(query, n_results=10, doc_type="paper", store=store, rerank=False)
+            old_search.hybrid_enabled = False
+            return old_search.search(query, 10, store)
 
         def dense_rerank_search(query):
-            # n_results=10 is below rerank_top_n (25), so the re-ranker re-orders 25 candidates.
-            config.hybrid = False
-            return store_module.search(query, n_results=10, doc_type="paper", store=store, rerank=True)
+            # 10 results is below rerank_top_n (25), so the re-ranker re-orders 25 candidates.
+            old_search.hybrid_enabled = False
+            return old_search.search(query, 10, store, reranker_name=MINILM_RERANKER)
 
         def hybrid_search(query):
-            config.hybrid = True
-            return store_module.search(query, n_results=10, doc_type="paper", store=store, rerank=False)
+            old_search.hybrid_enabled = True
+            return old_search.search(query, 10, store)
 
         timings = {}
         for name, action in (

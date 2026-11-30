@@ -332,9 +332,9 @@ search for the full title found the paper every time, with every variant.
   test. Its card came up in the top 10 for half the searches, but only for
   papers that were already there.
 
-If searching by author names alone matters, the better tool is probably
-jarvis's optional keyword search (`[rag] hybrid = true`), which matches
-words exactly. It was not tested here.
+If searching by author names alone matters, the better tool would be a
+keyword search, which matches words exactly. jarvis no longer has one: it
+made results worse in [the embedding benchmark](choosing-the-embedding-model.md).
 
 ## What jarvis does now
 

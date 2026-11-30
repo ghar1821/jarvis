@@ -21,7 +21,7 @@ for p in sel:
 shown = 0
 for p in sel:
     for q in p["questions"]:
-        hits = store_module.search(q["question"], n_results=3, store=store, rerank=False, fields={"source": p["id"]})
+        hits = store_module.search(q["question"], n_results=3, store=store, fields={"source": p["id"]})
         for rank, d in enumerate(hits, 1):
             if looks_like_references(d.metadata["section"], d.page_content) and shown < 5:
                 shown += 1

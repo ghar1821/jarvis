@@ -27,7 +27,7 @@ run() {
     return
   fi
   echo "running $name ($(date +%H:%M))"
-  uv run --with datasets python "$harness/$script" "$@" --out "$out/$name.json" > "$out/$name.log" 2>&1
+  uv run --with datasets --with rank-bm25 python "$harness/$script" "$@" --out "$out/$name.json" > "$out/$name.log" 2>&1
 }
 
 # A check that this machine reproduces the earlier score for jarvis's current default (SciFact nDCG@10 0.7426).

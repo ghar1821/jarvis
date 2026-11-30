@@ -52,8 +52,6 @@ from langchain_text_splitters import (
     MarkdownHeaderTextSplitter,
     RecursiveCharacterTextSplitter,
 )
-from rank_bm25 import BM25Okapi
-from sentence_transformers import CrossEncoder
 
 from jarvis.core.config import get_config
 from jarvis.core.errors import ConfigError, KBCorruptionError, RAGError, ServerAuthError
@@ -75,7 +73,6 @@ INDEX_SCHEMA = 4
 TOKEN_FILE = Path.home() / ".jarvis" / "state" / "server_token"
 
 _embeddings: HuggingFaceEmbeddings | None = None
-_reranker: CrossEncoder | None = None
 _device: str | None = None
 _store: Chroma | None = None
 
@@ -272,21 +269,6 @@ def _get_embeddings() -> HuggingFaceEmbeddings:
         print("Loading embedding model...", file=sys.stderr, flush=True)
         _embeddings = build_embeddings(cfg.embed_model, cfg.query_prefix, _model_device())
     return _embeddings
-
-
-def _get_reranker() -> CrossEncoder | None:
-    """
-    Return the cross-encoder used to re-rank search candidates, or None when
-    re-ranking is disabled (empty rerank_model in config).
-    """
-    global _reranker
-    cfg = get_config()
-    if not cfg.rerank_model:
-        return None
-    if _reranker is None:
-        print("Loading reranker...", file=sys.stderr, flush=True)
-        _reranker = CrossEncoder(cfg.rerank_model, device=_model_device())
-    return _reranker
 
 
 def _chroma_settings(token: str = "") -> Settings:
@@ -739,69 +721,12 @@ def delete_by_metadata(
 # ── Search ────────────────────────────────────────────────────────────────────
 
 
-def _reciprocal_rank_fusion(dense_ids: list[str], sparse_ids: list[str], c: int = 60) -> list[str]:
-    """
-    Fuse two chunk-id rankings: each id's score is the sum of 1/(c + rank)
-    across whichever ranking(s) it appears in (rank is 1-based; absence from
-    a ranking contributes 0 for that ranking). c=60 is the standard RRF
-    damping constant — it keeps a low rank in one list from dominating.
-    Returns ids sorted by fused score, descending.
-    """
-    scores: dict[str, float] = {}
-    for ranking in (dense_ids, sparse_ids):
-        for rank, doc_id in enumerate(ranking, start=1):
-            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (c + rank)
-    return sorted(scores, key=lambda doc_id: scores[doc_id], reverse=True)
-
-
-def _hybrid_search(query: str, fetch_k: int, filter_dict: dict | None, s: Chroma) -> list[Document]:
-    """
-    Combine dense (embedding) and sparse (BM25) retrieval over the SAME
-    filtered candidate pool, fused by reciprocal rank fusion.
-
-    Filters hold by construction: the where filter is applied when fetching
-    the pool, and the dense query below uses the identical filter — so no id
-    outside the filtered pool can ever be scored or returned.
-    """
-    get_kwargs: dict = {"include": ["documents", "metadatas"]}
-    if filter_dict:
-        get_kwargs["where"] = filter_dict
-    pool = get_all(s._collection, **get_kwargs)
-    pool_ids = pool["ids"]
-    if not pool_ids:
-        return []
-    pool_lookup = {
-        doc_id: Document(page_content=text, metadata=meta)
-        for doc_id, text, meta in zip(pool_ids, pool["documents"], pool["metadatas"])
-    }
-
-    # Sparse ranking: BM25 rebuilt fresh per query over the SAME filtered
-    # pool — cheap at personal-KB scale (tens of ms for thousands of chunks).
-    tokenized_pool = [doc.lower().split() for doc in pool["documents"]]
-    bm25 = BM25Okapi(tokenized_pool)
-    scores = bm25.get_scores(query.lower().split())
-    order = sorted(range(len(pool_ids)), key=lambda i: scores[i], reverse=True)
-    sparse_ids = [pool_ids[i] for i in order[:fetch_k]]
-
-    # Dense ranking: vector query through the identical where filter, so its
-    # results are guaranteed to be a subset of the same filtered pool.
-    query_vector = s._embedding_function.embed_query(query)
-    query_kwargs: dict = {"query_embeddings": [query_vector], "n_results": fetch_k, "include": []}
-    if filter_dict:
-        query_kwargs["where"] = filter_dict
-    dense_ids = s._collection.query(**query_kwargs)["ids"][0]
-
-    fused_ids = _reciprocal_rank_fusion(dense_ids, sparse_ids)[:fetch_k]
-    return [pool_lookup[doc_id] for doc_id in fused_ids if doc_id in pool_lookup]
-
-
 def search(
     query: str,
     n_results: int = 5,
     doc_type: str | list[str] | None = None,
     annotation_kind: str | None = None,
     store: Chroma | None = None,
-    rerank: bool = True,
     category: str | None = None,
     status: str | None = None,
     entity: str | None = None,
@@ -817,29 +742,14 @@ def search(
     clause joined with $and, so each one can only narrow the result.
 
     `tags` is the one exception: ChromaDB has no substring or list-contains
-    operator, so tag filtering happens on the returned metadata AFTER
-    re-ranking. That means a tag filter can only shrink the result set it is
+    operator, so tag filtering happens on the returned metadata after the
+    search. That means a tag filter can only shrink the result set it is
     handed — ask for a larger n_results when filtering by tag.
-
-    When cfg.hybrid is set (it is off by default), candidates come from _hybrid_search
-    (dense + BM25 fused by reciprocal rank fusion) instead of plain
-    similarity_search — this is what lets a query for an author's name or an
-    acronym match a chunk that the embedding model alone would miss.
-
-    When a reranker is configured and rerank=True, this fetches a wider pool of
-    candidates (rerank_top_n) with the embedding model, then re-orders them with
-    a cross-encoder and returns the top n_results. The cross-encoder scores each
-    (query, chunk) pair jointly, which is far more accurate than the bi-encoder's
-    independent embeddings — the right chunk is much more likely to land in the
-    top few. Filters are applied by ChromaDB before re-ranking, so re-ranking
-    never brings back a chunk the filters excluded.
     """
     s = store or get_store()
     conditions = []
     if doc_type:
-        # A list of types becomes an $in filter; both the hybrid and the plain
-        # branch below receive the same filter_dict, so the widening applies
-        # to whichever retrieval path runs.
+        # A list of types becomes an $in filter.
         if isinstance(doc_type, str):
             conditions.append({"doc_type": {"$eq": doc_type}})
         else:
@@ -859,24 +769,10 @@ def search(
     elif len(conditions) > 1:
         filter_dict = {"$and": conditions}
 
-    cfg = get_config()
-    reranker = _get_reranker() if rerank else None
-    fetch_k = max(n_results, cfg.rerank_top_n) if reranker else n_results
-
     try:
-        if cfg.hybrid:
-            candidates = _hybrid_search(query, fetch_k, filter_dict, s)
-        else:
-            candidates = s.similarity_search(query, k=fetch_k, filter=filter_dict)
+        candidates = s.similarity_search(query, k=n_results, filter=filter_dict)
     except Exception as exc:
         raise _diagnose_kb_error(exc, f"Search failed: {exc}") from exc
-
-    if reranker is not None and len(candidates) > n_results:
-        scores = reranker.predict([(query, doc.page_content) for doc in candidates])
-        candidates = [
-            doc for _, doc in
-            sorted(zip(scores, candidates), key=lambda pair: pair[0], reverse=True)
-        ]
 
     if tags:
         from .frontmatter import has_tag

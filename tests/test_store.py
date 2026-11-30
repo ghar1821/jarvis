@@ -24,7 +24,6 @@ from helpers import index_annotations, index_text
 from jarvis.kb.store import (
     INDEX_SCHEMA,
     _check_index_compatible,
-    _reciprocal_rank_fusion,
     build_text_documents,
     commit_documents,
     count,
@@ -425,49 +424,6 @@ def test_guard_retags_an_empty_collection(embeddings, default_config):
         store.delete_collection()
 
 
-# ── 9. Re-ranking ────────────────────────────────────────────────────────────
-
-@pytest.fixture
-def rerank_on(monkeypatch):
-    """Turn re-ranking on (it is off by default) with the small MiniLM cross-encoder."""
-    monkeypatch.setattr(
-        "jarvis.kb.store.get_config",
-        lambda: Config(rerank_model="cross-encoder/ms-marco-MiniLM-L6-v2"),
-    )
-
-
-def test_reranked_search_still_honours_filters(store, rerank_on):
-    """
-    Re-ranking runs after the ChromaDB filter, so it must never bring back a
-    chunk the filter excluded. The filter holds through the re-rank path just
-    as it does for plain similarity search.
-    """
-    content = "Backpropagation computes gradients through the chain rule."
-    index_text(content=content, doc_type="paper", source="paper-rr", store=store)
-    index_text(content=content, doc_type="note", source="note-rr", store=store)
-
-    results = search("backpropagation chain rule gradients", n_results=10,
-                     doc_type="paper", store=store)
-    sources = {doc.metadata["source"] for doc in results}
-    assert "paper-rr" in sources
-    assert "note-rr" not in sources
-
-
-def test_search_rerank_false_skips_reranker(store, monkeypatch):
-    """
-    rerank=False must return plain similarity results without invoking the
-    cross-encoder at all (used by the cheap `kb doctor` search probe).
-    """
-    def fail_if_called():
-        raise AssertionError("reranker must not be loaded when rerank=False")
-
-    monkeypatch.setattr("jarvis.kb.store._get_reranker", fail_if_called)
-    index_text(content="Recurrent networks process sequences step by step.",
-              doc_type="note", source="seq", store=store)
-    results = search("recurrent sequence model", n_results=3, store=store, rerank=False)
-    assert any(doc.metadata["source"] == "seq" for doc in results)
-
-
 # ── 10. Chunk metadata ─────────────────────────────────────────────────────────
 
 def test_chunks_get_distinct_index_and_section_breadcrumb(store):
@@ -604,7 +560,7 @@ def test_search_annotation_kind_filter(store, tmp_path):
     index_annotations(pdf_path, source="file:///cells.pdf", store=store)
 
     results = search("cell energy powerhouse", n_results=5,
-                     annotation_kind="highlight", store=store, rerank=False)
+                     annotation_kind="highlight", store=store)
     assert results
     assert all(doc.metadata["annotation_kind"] == "highlight" for doc in results)
 
@@ -617,7 +573,7 @@ def test_search_raises_kb_corruption_error_on_id_lookup_failure(store, monkeypat
     chunk) must surface as KBCorruptionError naming `kb rebuild` as the fix —
     not a generic RAGError the LLM would paraphrase into something useless.
     """
-    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config(hybrid=False))
+    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config())
 
     def broken_similarity_search(*args, **kwargs):
         raise Exception("chromadb.errors.InternalError: Error finding id abcd1234")
@@ -625,7 +581,7 @@ def test_search_raises_kb_corruption_error_on_id_lookup_failure(store, monkeypat
     monkeypatch.setattr(store, "similarity_search", broken_similarity_search)
 
     with pytest.raises(KBCorruptionError, match="kb rebuild"):
-        search("anything", store=store, rerank=False)
+        search("anything", store=store)
 
 
 def test_search_other_failures_still_raise_plain_rag_error(store, monkeypatch):
@@ -633,7 +589,7 @@ def test_search_other_failures_still_raise_plain_rag_error(store, monkeypatch):
     Any other similarity_search failure stays a plain RAGError — only the
     stable "Error finding id" substring gets the corruption diagnosis.
     """
-    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config(hybrid=False))
+    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config())
 
     def broken_similarity_search(*args, **kwargs):
         raise Exception("connection reset by peer")
@@ -641,28 +597,8 @@ def test_search_other_failures_still_raise_plain_rag_error(store, monkeypatch):
     monkeypatch.setattr(store, "similarity_search", broken_similarity_search)
 
     with pytest.raises(RAGError) as exc_info:
-        search("anything", store=store, rerank=False)
+        search("anything", store=store)
     assert not isinstance(exc_info.value, KBCorruptionError)
-
-
-def test_search_raises_kb_corruption_error_on_hybrid_path(store, monkeypatch):
-    """
-    The corruption diagnosis must also fire on the hybrid path, not just the
-    plain similarity_search branch, for users who turn hybrid on.
-    """
-    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config(hybrid=True))
-    # The hybrid path only reaches the dense query() call if the candidate
-    # pool is non-empty, so seed one chunk first.
-    index_text(content="Graph neural networks aggregate messages over edges.",
-              doc_type="note", source="hybrid-corruption-seed", store=store)
-
-    def broken_query(*args, **kwargs):
-        raise Exception("chromadb.errors.InternalError: Error finding id abcd1234")
-
-    monkeypatch.setattr(store._collection, "query", broken_query)
-
-    with pytest.raises(KBCorruptionError, match="kb rebuild"):
-        search("anything", store=store, rerank=False)
 
 
 def test_search_diagnoses_stale_collection_handle_after_rebuild(store, monkeypatch):
@@ -673,7 +609,7 @@ def test_search_diagnoses_stale_collection_handle_after_rebuild(store, monkeypat
     diagnosis naming the fix (restart the process) — not as a generic
     RAGError, and definitely not as advice to run a rebuild again.
     """
-    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config(hybrid=False))
+    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config())
 
     def stale_similarity_search(*args, **kwargs):
         raise Exception(
@@ -684,7 +620,7 @@ def test_search_diagnoses_stale_collection_handle_after_rebuild(store, monkeypat
     monkeypatch.setattr(store, "similarity_search", stale_similarity_search)
 
     with pytest.raises(KBCorruptionError, match="restart this process"):
-        search("anything", store=store, rerank=False)
+        search("anything", store=store)
 
 
 def test_commit_diagnoses_stale_collection_handle_after_rebuild(store, monkeypatch):
@@ -767,53 +703,6 @@ def test_a_heading_that_differs_from_the_header_stays_in_the_breadcrumb():
     assert documents[0].page_content.startswith("job_application · Acme Bio · applied\nInterview prep › Questions\n")
 
 
-# ── 14. Hybrid BM25 + RRF retrieval ───────────────────────────────────────────────
-
-def test_hybrid_disabled_reproduces_plain_similarity_search(store, monkeypatch):
-    """hybrid=False takes the untouched similarity_search branch, byte for byte."""
-    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config(hybrid=False))
-
-    def fail_if_called(*args, **kwargs):
-        raise AssertionError("_hybrid_search must not be called when hybrid=False")
-
-    monkeypatch.setattr("jarvis.kb.store._hybrid_search", fail_if_called)
-    index_text(content="Recurrent networks process sequences step by step.",
-              doc_type="note", source="seq-hybrid-off", store=store)
-    results = search("recurrent sequence model", n_results=3, store=store, rerank=False)
-    assert any(doc.metadata["source"] == "seq-hybrid-off" for doc in results)
-
-
-def test_hybrid_enabled_uses_hybrid_search_and_returns_expected_doc(store, monkeypatch):
-    """hybrid=True routes through _hybrid_search and still finds the doc."""
-    from jarvis.kb import store as store_module
-
-    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config(hybrid=True))
-    calls = {"n": 0}
-    original = store_module._hybrid_search
-
-    def spy(*args, **kwargs):
-        calls["n"] += 1
-        return original(*args, **kwargs)
-
-    monkeypatch.setattr("jarvis.kb.store._hybrid_search", spy)
-    index_text(content="Diffusion models learn to reverse a gradual noising process.",
-              doc_type="note", source="diffusion-hybrid-on", store=store)
-    results = search("diffusion denoising model", n_results=3, store=store, rerank=False)
-    assert calls["n"] == 1
-    assert any(doc.metadata["source"] == "diffusion-hybrid-on" for doc in results)
-
-
-def test_reciprocal_rank_fusion_favours_ids_ranked_high_in_both_lists():
-    """A direct unit test of the fusion math, independent of any store."""
-    dense = ["a", "b", "c", "d"]
-    sparse = ["b", "a", "d", "c"]
-    fused = _reciprocal_rank_fusion(dense, sparse)
-    # "a" and "b" are ranked 1st/2nd in both lists, so they must both land
-    # ahead of "c" and "d", which rank lower in both.
-    assert set(fused[:2]) == {"a", "b"}
-    assert set(fused[2:]) == {"c", "d"}
-
-
 # ── 16. doc_type list filter ───────────────────────────────────────────────────
 
 def test_search_doc_type_list_is_matched_with_in(store):
@@ -827,11 +716,11 @@ def test_search_doc_type_list_is_matched_with_in(store):
     index_text(content=content, doc_type="note", source="note-src", store=store)
 
     both = search("spatial transcriptomics tissue", n_results=10,
-                  doc_type=["paper", "note"], store=store, rerank=False)
+                  doc_type=["paper", "note"], store=store)
     assert {doc.metadata["doc_type"] for doc in both} == {"paper", "note"}
 
     papers_only = search("spatial transcriptomics tissue", n_results=10,
-                         doc_type=["paper"], store=store, rerank=False)
+                         doc_type=["paper"], store=store)
     assert {doc.metadata["doc_type"] for doc in papers_only} == {"paper"}
 
 
@@ -970,7 +859,7 @@ def test_a_connection_reset_is_not_reported_as_a_stopped_server(store, monkeypat
     unrelated connection failures. "connection reset by peer" contains the
     substring "connect" — matching on that alone would misdiagnose it.
     """
-    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config(hybrid=False))
+    monkeypatch.setattr("jarvis.kb.store.get_config", lambda: Config())
 
     def broken_similarity_search(*args, **kwargs):
         raise Exception("connection reset by peer")
@@ -978,7 +867,7 @@ def test_a_connection_reset_is_not_reported_as_a_stopped_server(store, monkeypat
     monkeypatch.setattr(store, "similarity_search", broken_similarity_search)
 
     with pytest.raises(RAGError) as caught:
-        search("anything", store=store, rerank=False)
+        search("anything", store=store)
     assert "uv run kb serve" not in str(caught.value)
 
 
@@ -1158,5 +1047,5 @@ def test_get_all_stitches_pages_together(store, monkeypatch):
     from jarvis.kb.store import get_all
 
     assert len(get_all(store._collection, include=["documents"])["documents"]) == 5
-    results = search("protein folding", n_results=5, store=store, rerank=False)
+    results = search("protein folding", n_results=5, store=store)
     assert {doc.metadata["source"] for doc in results} == {f"n{n}" for n in range(5)}

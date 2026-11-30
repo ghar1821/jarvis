@@ -56,12 +56,11 @@ def setup_jarvis(index_dir: Path):
     """Point jarvis at a scratch index folder and return a Chroma client and the tokenizer."""
     index_dir.mkdir(parents=True, exist_ok=True)
     config_module._config = Config(rag_dir=index_dir, papers_dir=None, vault_path=index_dir)
-    store_module._embeddings = store_module._reranker = store_module._store = None
+    store_module._embeddings = store_module._store = None
     cfg = config_module._config
-    assert cfg.rerank_model == "" and not cfg.hybrid and cfg.chunk_tokens == 256 and cfg.chunk_overlap_tokens == 32, (
-        "The benchmark expects jarvis's defaults: dense search, no re-ranker, 256-token chunks with 32 overlap. "
-        f"The config has rerank_model={cfg.rerank_model!r}, hybrid={cfg.hybrid}, "
-        f"chunk_tokens={cfg.chunk_tokens}, chunk_overlap_tokens={cfg.chunk_overlap_tokens}."
+    assert cfg.chunk_tokens == 256 and cfg.chunk_overlap_tokens == 32, (
+        "The benchmark expects jarvis's default chunks: 256 tokens with 32 overlap. "
+        f"The config has chunk_tokens={cfg.chunk_tokens}, chunk_overlap_tokens={cfg.chunk_overlap_tokens}."
     )
     client = chromadb.PersistentClient(path=str(index_dir), settings=store_module._chroma_settings())
     tokenizer = store_module._get_embeddings()._client.tokenizer

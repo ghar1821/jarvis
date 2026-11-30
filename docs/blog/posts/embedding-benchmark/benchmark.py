@@ -11,8 +11,10 @@ The script:
 2. Indexes every corpus document the way jarvis indexes a paper.
    It uses jarvis's own chunking (build_text_documents) with the title as the
    header, and jarvis's own write path (commit_documents).
-3. Runs every query through jarvis's own search(), once for each search setup.
+3. Runs every query once for each search setup.
    A setup is dense or hybrid retrieval, with or without a re-ranker.
+   jarvis no longer has hybrid search or re-ranking, so the searches go
+   through old_search.py in this folder, which does what jarvis's search() did.
    The index is built once and shared by all the setups.
 4. Scores the results against the judgements, and times every search.
 5. Prints a Markdown table and, with --out, writes the full result as JSON.
@@ -22,10 +24,11 @@ It imports jarvis from the working tree, so it measures the code you have.
 It never touches your own index or config: everything it builds lives in a
 temporary folder that is deleted when it finishes.
 
-Run it from the repository root. The `datasets` package is only needed here,
-so it is added for this run instead of being a jarvis dependency:
+Run it from the repository root. The `datasets` and `rank-bm25` packages are
+only needed here, so they are added for this run instead of being jarvis
+dependencies:
 
-    uv run --with datasets python docs/blog/posts/embedding-benchmark/benchmark.py \\
+    uv run --with datasets --with rank-bm25 python docs/blog/posts/embedding-benchmark/benchmark.py \\
         --dataset scifact --embed-model ibm-granite/granite-embedding-small-english-r2 \\
         --variants all --out scifact-granite-small.json
 
@@ -51,6 +54,7 @@ os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 import chromadb  # noqa: E402
 import datasets  # noqa: E402
 
+import old_search  # noqa: E402
 import jarvis.core.config as config_module  # noqa: E402
 import jarvis.kb.store as store_module  # noqa: E402
 from jarvis.core.config import Config  # noqa: E402
@@ -200,7 +204,6 @@ def use_benchmark_config(config: Config) -> None:
     """
     config_module._config = config
     store_module._embeddings = None
-    store_module._reranker = None
     store_module._store = None
 
 
@@ -296,26 +299,21 @@ def evaluate_variant(retrieval, reranker_name, args, config, store, eval_queries
     """
     Score one search setup on the index that is already built.
 
-    The setup is switched by changing the shared config (hybrid on or off,
-    and which cross-encoder to load), exactly as jarvis would run with that
-    config. Each setup gets its own warm-up, so loading a model is never
-    counted in its timings.
+    The setup is switched by turning hybrid search on or off and choosing the
+    cross-encoder. Each setup gets its own warm-up, so loading a model is
+    never counted in its timings.
 
     Two lists are scored for each query:
     - The final list from search(). nDCG@10, MRR@10 and recall@10 come from it.
     - The first-stage list: the 25 candidates the re-ranker gets to see.
       recall@25 comes from it. It is the most any re-ranker could find.
     """
-    config.hybrid = retrieval == "hybrid"
+    old_search.hybrid_enabled = retrieval == "hybrid"
     rerank_call = reranker_name != "off"
-    if rerank_call and config.rerank_model != reranker_name:
-        config.rerank_model = reranker_name
-        # This makes the next search load the new cross-encoder.
-        store_module._reranker = None
 
     def run_search(query_text):
-        return store_module.search(
-            query_text, n_results=args.n_results, doc_type="paper", store=store, rerank=rerank_call,
+        return old_search.search(
+            query_text, args.n_results, store, reranker_name=reranker_name, rerank_top_n=args.rerank_top_n,
         )
 
     def first_stage_candidates(query_text):
@@ -323,7 +321,7 @@ def evaluate_variant(retrieval, reranker_name, args, config, store, eval_queries
         # Without one, search() only fetches n_results, so an extra untimed search fetches 25.
         if rerank_call and args.rerank_top_n == FIRST_STAGE_K:
             return list(captured)
-        return store_module.search(query_text, n_results=FIRST_STAGE_K, doc_type="paper", store=store, rerank=False)
+        return old_search.search(query_text, FIRST_STAGE_K, store)
 
     for _, query_text in eval_queries[:WARMUP_QUERIES]:
         run_search(query_text)
@@ -382,9 +380,6 @@ def main() -> None:
         config = Config(
             embed_model=args.embed_model,
             query_prefix=args.query_prefix,
-            rerank_model="",
-            rerank_top_n=args.rerank_top_n,
-            hybrid=False,
             chunk_tokens=args.chunk_tokens,
             chunk_overlap_tokens=args.chunk_overlap_tokens,
             rag_dir=rag_dir,
@@ -439,25 +434,22 @@ def main() -> None:
             )
         print(f"indexed {len(documents)} chunks in {index_seconds:.0f}s", file=sys.stderr)
 
+        # This lets the hybrid setups swap the store's dense search for hybrid search.
+        # It updates the store's similarity_search in place.
+        old_search.install(store)
+
         # The idea is to record the candidates search() gets from its first stage,
         # before any re-ranking, so recall@25 can be scored without a second search.
-        # Hybrid search goes through _hybrid_search. Dense search goes through the
-        # store's similarity_search. Both are wrapped to keep a copy of what they return.
+        # Dense and hybrid search both go through the store's similarity_search,
+        # so it is wrapped to keep a copy of what it returns.
         captured_candidates = []
-        original_hybrid_search = store_module._hybrid_search
         original_similarity_search = store.similarity_search
-
-        def recording_hybrid_search(*call_args, **call_kwargs):
-            candidates = original_hybrid_search(*call_args, **call_kwargs)
-            captured_candidates[:] = candidates
-            return candidates
 
         def recording_similarity_search(*call_args, **call_kwargs):
             candidates = original_similarity_search(*call_args, **call_kwargs)
             captured_candidates[:] = candidates
             return candidates
 
-        store_module._hybrid_search = recording_hybrid_search
         store.similarity_search = recording_similarity_search
 
         variant_results = []

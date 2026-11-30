@@ -425,9 +425,10 @@ whether DenseOn's lead holds up before jarvis pays for it in indexing time.
 ## What changed in jarvis
 
 The defaults in `[rag]` are now `embed_model =
-"ibm-granite/granite-embedding-small-english-r2"`, `query_prefix = ""`,
-`hybrid = false` and `rerank_model = ""`. Hybrid search and re-ranking are
-still there if you turn them on.
+"ibm-granite/granite-embedding-small-english-r2"` and `query_prefix = ""`.
+Hybrid search and re-ranking were both removed. Hybrid search made every
+model worse, and no re-ranker improved results while keeping a search under
+half a second.
 
 Chunks are measured in the embedding model's tokens. `[rag] chunk_tokens`
 (256) and `chunk_overlap_tokens` (32) replace `chunk_size` and
@@ -451,9 +452,9 @@ paper's metadata and in the first chunk's own text.
 
 An index built with an older embedding model or chunk layout can't be
 reused. jarvis refuses to open it and tells you to run `uv run kb rebuild`.
-If your `~/.jarvis/config.toml` still sets `embed_model`, `query_prefix`,
-`hybrid` or `rerank_model`, those lines keep the old setup. Delete them to
-get the new defaults.
+If your `~/.jarvis/config.toml` still sets `embed_model` or `query_prefix`,
+those lines keep the old setup. Delete them to get the new defaults.
+`hybrid`, `rerank_model` and `rerank_top_n` lines are no longer read.
 
 ## Limits of this test
 
@@ -477,6 +478,7 @@ the repository root.
 |---|---|
 | [`benchmark.py`](embedding-benchmark/benchmark.py) | Indexes one dataset with one embedding model and scores any number of search setups on it. `--document-prefix` puts an instruction in front of every chunk. |
 | [`scale.py`](embedding-benchmark/scale.py) | Times searches on an index padded to a given number of chunks. |
+| [`old_search.py`](embedding-benchmark/old_search.py) | The hybrid search and re-ranking the two scripts above compare. jarvis no longer has either, so this copy keeps those runs repeatable. Hybrid search needs `rank-bm25`, added with `--with rank-bm25`. |
 | [`summarise.py`](embedding-benchmark/summarise.py) | Prints the first round's two comparison tables from a folder of results. |
 | [`run_all.sh`](embedding-benchmark/run_all.sh) | Runs the whole first round, one job at a time, then prints its tables. |
 | [`run_round2.sh`](embedding-benchmark/run_round2.sh) | Runs the whole second round the same way. |
@@ -487,7 +489,7 @@ the repository root.
 To score one setup:
 
 ```bash
-uv run --with datasets python docs/blog/posts/embedding-benchmark/benchmark.py \
+uv run --with datasets --with rank-bm25 python docs/blog/posts/embedding-benchmark/benchmark.py \
     --dataset scifact \
     --embed-model ibm-granite/granite-embedding-small-english-r2 \
     --variants "dense:off,hybrid:cross-encoder/ms-marco-MiniLM-L6-v2" \

@@ -104,13 +104,13 @@ def evaluate(store, queries, probes):
     """Score every LitSearch query and every author/title search on one built collection."""
     per_query, latencies, latencies_k = [], [], []
     for q in queries[:3]:
-        c.store_module.search(q["query"], n_results=PRODUCTION_RESULTS, store=store, rerank=False)
+        c.store_module.search(q["query"], n_results=PRODUCTION_RESULTS, store=store)
     for q in queries:
         t0 = time.perf_counter()
-        c.store_module.search(q["query"], n_results=PRODUCTION_RESULTS, store=store, rerank=False)
+        c.store_module.search(q["query"], n_results=PRODUCTION_RESULTS, store=store)
         latencies.append(time.perf_counter() - t0)
         t0 = time.perf_counter()
-        hits = c.store_module.search(q["query"], n_results=CHUNKS_PER_SEARCH, store=store, rerank=False)
+        hits = c.store_module.search(q["query"], n_results=CHUNKS_PER_SEARCH, store=store)
         latencies_k.append(time.perf_counter() - t0)
         ranked = c.papers_in_rank_order(hits)
         targets = set(q["targets_in_library"])
@@ -126,7 +126,7 @@ def evaluate(store, queries, probes):
         per_query.append(record)
     per_probe = []
     for probe in probes:
-        hits = c.store_module.search(probe["query"], n_results=CHUNKS_PER_SEARCH, store=store, rerank=False)
+        hits = c.store_module.search(probe["query"], n_results=CHUNKS_PER_SEARCH, store=store)
         ranked = c.papers_in_rank_order(hits)
         rank = next((i + 1 for i, pid in enumerate(ranked[:10]) if pid == probe["pid"]), None)
         per_probe.append({"pid": probe["pid"], "kind": probe["kind"], "rank": rank})
@@ -176,7 +176,7 @@ def main():
           f"({sum(q['all_targets_in_library'] for q in queries)} with all targets in the library); "
           f"chunking took {time.perf_counter() - t0:.0f} s; {prep_stats}", flush=True)
     probes = c.author_queries(papers)
-    c.store_module.search("warm up", n_results=1, store=c.fresh_collection(client, "warmup"), rerank=False)
+    c.store_module.search("warm up", n_results=1, store=c.fresh_collection(client, "warmup"))
 
     store = None
     base_index_seconds = 0.0

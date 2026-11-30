@@ -29,7 +29,7 @@ def test_defaults_when_no_config_file(tmp_path):
     cfg = load_config(tmp_path / "missing.toml")
     assert cfg == Config()
     assert cfg.papers_dir is None
-    assert cfg.sync_minutes == 30 and cfg.hybrid is False and cfg.rerank_model == ""
+    assert cfg.sync_minutes == 30
 
 
 def test_kb_and_rag_sections_are_read(tmp_path):
@@ -42,8 +42,6 @@ sync_minutes = 10
 [rag]
 rag_dir = "~/index"
 embed_model = "BAAI/bge-base-en-v1.5"
-rerank_model = ""
-hybrid = false
 server_port = 9000
 """))
     # "~" is expanded — a literal one would be a path that never resolves.
@@ -52,7 +50,7 @@ server_port = 9000
     assert cfg.sync_minutes == 10
     assert cfg.rag_dir == Path.home() / "index"
     assert cfg.embed_model == "BAAI/bge-base-en-v1.5"
-    assert cfg.rerank_model == "" and cfg.hybrid is False and cfg.server_port == 9000
+    assert cfg.server_port == 9000
 
 
 @pytest.mark.parametrize("section", ["kb", "chat"])
@@ -110,12 +108,6 @@ def test_the_old_character_chunk_settings_are_reported(tmp_path, capsys):
     err = capsys.readouterr().err
     assert "[rag] chunk_size" in err and "[rag] chunk_overlap" in err
     assert cfg.chunk_tokens == Config().chunk_tokens
-
-
-def test_a_quoted_boolean_is_an_error_not_true(tmp_path):
-    """bool("false") is True, so a quoted "false" would silently turn hybrid on."""
-    with pytest.raises(ConfigError, match="without quotes"):
-        load_config(_write(tmp_path, '[rag]\nhybrid = "false"\n'))
 
 
 def test_env_vars_override_the_file(tmp_path, monkeypatch):

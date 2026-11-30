@@ -19,9 +19,6 @@ Example ~/.jarvis/config.toml:
     query_prefix = ""                  # query-side instruction, for models that want one
     chunk_tokens = 256                 # in the embedding model's tokens
     chunk_overlap_tokens = 32
-    rerank_model = ""                  # a cross-encoder name turns re-ranking on
-    rerank_top_n = 25
-    hybrid = false                     # true adds BM25 keyword search to the dense search
     server_port = 8321           # `kb serve` listens here, on 127.0.0.1 only
 
 jarvis has no API keys and makes no LLM calls: the MCP client does all of
@@ -70,16 +67,6 @@ class Config:
     # (not characters), so no chunk is longer than the model can read.
     chunk_tokens: int = 256
     chunk_overlap_tokens: int = 32
-    # Cross-encoder that re-ranks the top rerank_top_n candidates down to the
-    # requested number of results. Off by default: in the benchmark, the
-    # re-rankers fast enough to keep a search under half a second made results
-    # worse on top of this embedder, not better.
-    rerank_model: str = ""
-    rerank_top_n: int = 25
-    # Add BM25 keyword search to the dense search, fused by reciprocal rank.
-    # Off by default: it lowered quality on every benchmark, and its cost grows
-    # with the index (it rebuilds the keyword index on every search).
-    hybrid: bool = False
     # Port the knowledge-base server listens on. It always binds 127.0.0.1,
     # and the host is deliberately not configurable: being unreachable from
     # other machines is one of the two protections, the token the other.
@@ -90,7 +77,7 @@ class Config:
 _KB_KEYS = {"vault_path", "papers_dir", "sync_minutes"}
 _RAG_KEYS = {
     "rag_dir", "embed_model", "query_prefix", "chunk_tokens", "chunk_overlap_tokens",
-    "rerank_model", "rerank_top_n", "hybrid", "server_port",
+    "server_port",
 }
 _KNOWN_KEYS = {"kb": _KB_KEYS, "rag": _RAG_KEYS}
 
@@ -119,16 +106,6 @@ def _refuse_private_vault_dirs(data: dict, config_file: Path) -> None:
                 "Move your private notes to a folder outside vault_path, then "
                 f"delete the private_vault_dirs line from {config_file}."
             )
-
-
-def _boolean(section: str, key: str, value, config_file: Path) -> bool:
-    """A TOML true/false. A quoted "false" is a string, and bool("false") is True."""
-    if not isinstance(value, bool):
-        raise ConfigError(
-            f"[{section}] {key} in {config_file} is {value!r}, but it has to be "
-            "true or false, written without quotes."
-        )
-    return value
 
 
 def _report_unknown_keys(data: dict, config_file: Path) -> None:
@@ -177,12 +154,6 @@ def load_config(config_file: Path = CONFIG_FILE) -> Config:
             cfg.chunk_tokens = int(r["chunk_tokens"])
         if "chunk_overlap_tokens" in r:
             cfg.chunk_overlap_tokens = int(r["chunk_overlap_tokens"])
-        if "rerank_model" in r:
-            cfg.rerank_model = str(r["rerank_model"])
-        if "rerank_top_n" in r:
-            cfg.rerank_top_n = int(r["rerank_top_n"])
-        if "hybrid" in r:
-            cfg.hybrid = _boolean("rag", "hybrid", r["hybrid"], config_file)
         if "server_port" in r:
             cfg.server_port = int(r["server_port"])
 
@@ -223,8 +194,6 @@ def format_describe(cfg: "Config | None" = None) -> str:
         ("rag_dir", cfg.rag_dir),
         ("server_port", f"{cfg.server_port} (127.0.0.1 only)"),
         ("embed_model", cfg.embed_model),
-        ("rerank_model", cfg.rerank_model or "— (re-ranking off)"),
-        ("hybrid", "true" if cfg.hybrid else "false"),
     ]
     width = max(len(key) for key, _ in rows)
     return "\n".join(f"  {key:<{width}}  {value}" for key, value in rows)

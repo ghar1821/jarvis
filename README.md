@@ -319,9 +319,11 @@ scientific papers and keeps searches fast. See
 index built with the old model needs the same rebuild as above, and jarvis
 says so until it is done.
 
-Keyword (hybrid) search and re-ranking are now off by default. If your config
-sets `embed_model`, `query_prefix`, `rerank_model` or `hybrid`, that line
-overrides the new defaults, so delete it to use them. Chunk sizes are now
+Search now matches by meaning only: keyword (hybrid) search and re-ranking
+are removed. If your config sets `embed_model` or `query_prefix`, that line
+overrides the new defaults, so delete it to use them. A leftover `hybrid`,
+`rerank_model` or `rerank_top_n` line is named as an unknown setting.
+Chunk sizes are now
 `chunk_tokens` and `chunk_overlap_tokens` (256 and 32 by default), counted in
 the embedding model's tokens. The old `chunk_size` and `chunk_overlap` are no
 longer read, and jarvis names them as unknown settings.

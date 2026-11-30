@@ -137,7 +137,7 @@ def main():
         abstract_methods[how] = abstract_methods.get(how, 0) + 1
         p["card"] = c.card_text(title, authors, abstract, tokenizer)
     probes = c.author_queries(papers)
-    c.store_module.search("warm up", n_results=1, store=c.fresh_collection(client, "warmup"), rerank=False)
+    c.store_module.search("warm up", n_results=1, store=c.fresh_collection(client, "warmup"))
 
     store = None
     base_index_seconds = 0.0
@@ -204,9 +204,9 @@ def main():
         for p in papers:
             for q in p["questions"]:
                 t0 = time.perf_counter()
-                hits = c.store_module.search(q["question"], n_results=K, store=store, rerank=False)
+                hits = c.store_module.search(q["question"], n_results=K, store=store)
                 latencies.append(time.perf_counter() - t0)
-                scoped = c.store_module.search(q["question"], n_results=K, store=store, rerank=False,
+                scoped = c.store_module.search(q["question"], n_results=K, store=store,
                                                fields={"source": p["id"]})
                 rank = next((i + 1 for i, d in enumerate(hits[:10]) if d.metadata["pid"] == p["id"]), None)
                 ranked_papers = c.papers_in_rank_order(hits)
@@ -220,7 +220,7 @@ def main():
                 per_question.append(record)
         per_probe = []
         for probe in probes:
-            hits = c.store_module.search(probe["query"], n_results=200, store=store, rerank=False)
+            hits = c.store_module.search(probe["query"], n_results=200, store=store)
             ranked = c.papers_in_rank_order(hits)
             rank = next((i + 1 for i, pid in enumerate(ranked[:10]) if pid == probe["pid"]), None)
             per_probe.append({"pid": probe["pid"], "kind": probe["kind"], "rank": rank})

@@ -16,8 +16,8 @@ the client is built (jarvis/kb/store.py).
 import os
 
 # huggingface_hub reports library usage back to Hugging Face by default. The
-# embedding and re-ranking models are pulled from there, so this would report
-# every jarvis install that ever loaded one.
+# embedding model is pulled from there, so this would report every jarvis
+# install that ever loaded it.
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 # LangSmith tracing ships with LangChain and is off unless one of these is set.

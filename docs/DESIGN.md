@@ -129,9 +129,6 @@ variables.
 | `[rag] embed_model` | `ibm-granite/granite-embedding-small-english-r2` | — | Embedding model. Changing it needs `kb rebuild`. See "Choosing the models" |
 | `[rag] query_prefix` | `""` | — | Instruction put in front of queries only, for models trained with one (BGE: `"Represent this sentence for searching relevant passages: "`) |
 | `[rag] chunk_tokens` / `chunk_overlap_tokens` | `256` / `32` | — | Chunk length and overlap, in the embedding model's tokens. A value above the model's limit is an error |
-| `[rag] rerank_model` | `""` (off) | — | Cross-encoder re-ranker. See "Choosing the models" |
-| `[rag] rerank_top_n` | `25` | — | Candidates fetched before re-ranking |
-| `[rag] hybrid` | `false` | — | `true` adds BM25 keyword search. Must be a TOML boolean: a quoted `"false"` is an error |
 | `[rag] server_port` | `8321` | — | Chroma server port, always on 127.0.0.1 |
 
 **Unknown settings are named.** Any section or key jarvis does not read, such
@@ -375,10 +372,10 @@ file while the server is down.
 
 ## Retrieval pipeline: `jarvis/kb/store.py`
 
-Everything runs locally, and no data leaves the machine. By default only the
-dense search runs. Keyword search and re-ranking are options. They are off by
-default because they did not pay for themselves in the benchmark (see
-"Choosing the models").
+Everything runs locally, and no data leaves the machine. Search is dense
+only: the query is embedded and matched against the chunk vectors. There is
+no keyword search and no re-ranker. Both were removed because they did not
+pay for themselves in the benchmark (see "Choosing the models").
 
 ```
 INDEXING (§1)
@@ -389,24 +386,13 @@ INDEXING (§1)
         └─ embed_model (Granite) ───► HNSW *.bin       the vectors
                                                        (derived, rebuildable)
 
-RETRIEVAL (§2-3)
+RETRIEVAL (§2)
   query
     │
-    ├─ embed_model embeds it ─► HNSW nearest neighbours ─► ranking A  semantic
-    │
-    └─ [hybrid = true only] BM25, built in memory over
-       the same filtered pool ─────────────────────────► ranking B  keyword
-                                       │
-                 reciprocal rank fusion of A and B (when hybrid)
-                                       │
-                 [rerank_model set only] rerank_top_n candidates (25),
-                 re-scored by the cross-encoder reading (query, chunk TEXT)
+    └─ embed_model embeds it ─► HNSW nearest neighbours, within the filters
                                        │
                                  top n_results
 ```
-
-BM25 is retrieval, not re-ranking: it is the keyword half of stage 2. The
-cross-encoder never touches the vectors. It reads the candidates' text.
 
 **1. Chunking, at index time.** `build_text_documents` splits content on
 Markdown headers, then by size: 256 tokens with 32 overlap, counted in the
@@ -441,37 +427,7 @@ papers for 89.7% of realistic literature searches. The title once per chunk,
 without authors, found 93.2%. A search such as "papers by Vaswani on
 transformers" still works, because the surname matches the first chunk.
 
-**2. Hybrid search (optional, `[rag] hybrid`).** `_hybrid_search` first
-fetches the candidate pool, filtered by `doc_type` and any record filters. It
-then ranks that same pool two ways:
-
-- dense: the query embedded with `embed_model`, with `query_prefix` in front
-  on the query side only;
-- sparse: a BM25 index built in memory for each query with `rank-bm25`.
-
-The two rankings are fused by reciprocal rank fusion
-(`_reciprocal_rank_fusion`, `c=60`, matched by chunk id). An id's score is the
-sum of `1/(c+rank)` over the rankings it appears in. Both halves work on the
-already-filtered pool, so a filter can never be bypassed.
-
-BM25 was meant for exact tokens such as `LoRA` or `Dr. Tanaka`. The current
-embedder already gets every acronym and author query in the golden set
-right, and hybrid lowered quality on the benchmarks. It is also slow:
-fetching the pool and rebuilding BM25 costs about 45 ms per 1,000 chunks per
-query, so over a second at 30,000 chunks.
-
-**3. Re-ranking (optional, `[rag] rerank_model`).** A cross-encoder scores
-each (query, chunk text) pair and reorders the candidates, returning the top
-`n_results`. It runs after the metadata filters, so it never widens what a
-query can return. It only runs when there are more than `n_results`
-candidates, so it needs `n_results` below `rerank_top_n`.
-
-The two stages exist because a cross-encoder reads the query and a passage
-together. That is more accurate than comparing separate embeddings, but
-nothing can be computed ahead of time. So the index narrows the search to
-`rerank_top_n` candidates and the cross-encoder reads only those.
-
-**4. When retrieval fails.** `_diagnose_kb_error()` maps three ChromaDB
+**2. When retrieval fails.** `_diagnose_kb_error()` maps three ChromaDB
 failures to a `KBCorruptionError` with an actionable message. A generic
 `RAGError` would just be paraphrased into something useless by the model.
 
@@ -499,8 +455,8 @@ the diagnosis, not a bug in `kb doctor`.
 
 ### Which device the models run on
 
-`pick_device()` (`store.py`) chooses where the embedder and any re-ranker
-run, in this order:
+`pick_device()` (`store.py`) chooses where the embedding model runs, in
+this order:
 
 1. `cuda`: PyTorch's name for NVIDIA GPUs, and also for AMD GPUs, which the
    ROCm build of PyTorch exposes through the same `torch.cuda` API. The log
@@ -565,6 +521,9 @@ has every result, and the code to rerun it is in
 | hybrid | 0.701 | 0.329 | ~400–500 ms |
 | hybrid + MiniLM-L6 (old default pipeline) | 0.709 | 0.333 | ~490–630 ms |
 
+Hybrid search lowered the score with every embedder and was the slowest
+mode, so it was removed rather than kept as an option.
+
 **Re-rankers** on granite small: ms-marco-MiniLM-L6 and L12,
 bge-reranker-base and mxbai-rerank-base-v1 all scored at or below no
 re-ranker on average. The two that helped were too slow:
@@ -600,9 +559,9 @@ condition for revisiting it. The golden set in
 `tests/test_retrieval_quality.py` is how to tell whether that condition is
 met.
 
-- **A stronger re-ranker.** Revisit if cross-encoders get faster, or users
-  accept searches of about 0.6 s. `gte-reranker-modernbert-base` added 0.014
-  nDCG@10 on SciFact.
+- **Re-ranking.** Removed, because the fast re-rankers lowered quality.
+  Revisit if cross-encoders get faster, or users accept searches of about
+  0.6 s. `gte-reranker-modernbert-base` added 0.014 nDCG@10 on SciFact.
 - **Multi-query expansion.** It needs an LLM call per search, and jarvis
   makes none. The MCP client already rephrases queries across tool calls.
   Revisit only if there is evidence that relevant chunks are missing from the

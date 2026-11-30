@@ -451,9 +451,9 @@ def run_strategy(name, papers, md_by_id, meta, client, tokenizer, evidence, full
         for q in paper["questions"]:
             ev = evidence[q["qid"]]
             t0 = time.perf_counter()
-            hits = store_module.search(q["question"], n_results=K, store=store, rerank=False)
+            hits = store_module.search(q["question"], n_results=K, store=store)
             latencies.append(time.perf_counter() - t0)
-            scoped = store_module.search(q["question"], n_results=K, store=store, rerank=False,
+            scoped = store_module.search(q["question"], n_results=K, store=store,
                                          fields={"source": source})
             # Rank of the first chunk from the right paper, among the top 10 returned chunks
             # (small-to-big counts distinct parents, which is what it returns).
@@ -479,7 +479,7 @@ def run_strategy(name, papers, md_by_id, meta, client, tokenizer, evidence, full
         aid = paper["id"]
         title, authors = meta[aid]["title"], meta[aid]["authors"]
         for kind, query in (("title", title), ("authors", ", ".join(authors.split(", ")[:2]))):
-            hits = store_module.search(query, n_results=10, store=store, rerank=False)
+            hits = store_module.search(query, n_results=10, store=store)
             rank = next((i + 1 for i, d in enumerate(hits) if d.metadata["arxiv_id"] == aid), None)
             probes[kind].append(1 / rank if rank else 0.0)
     probe_summary = {f"{kind}_mrr": statistics.mean(v) for kind, v in probes.items()}
@@ -529,10 +529,10 @@ def main():
 
     tmp = tempfile.mkdtemp(dir=BASE / "tmp")
     config_module._config = Config(rag_dir=Path(tmp), papers_dir=None, vault_path=Path(tmp))
-    store_module._embeddings = store_module._reranker = store_module._store = None
+    store_module._embeddings = store_module._store = None
     client = chromadb.PersistentClient(path=tmp, settings=store_module._chroma_settings())
     tokenizer = store_module._get_embeddings()._client.tokenizer
-    store_module.search("warm up", n_results=1, store=store_module.open_collection(client, "warmup"), rerank=False)
+    store_module.search("warm up", n_results=1, store=store_module.open_collection(client, "warmup"))
 
     out_path = BASE / "results" / f"{args.name}.json"
     results = json.loads(out_path.read_text()) if out_path.exists() else {}

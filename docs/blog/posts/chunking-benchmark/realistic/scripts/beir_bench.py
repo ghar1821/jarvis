@@ -12,7 +12,7 @@ The script:
    It uses jarvis's own chunking (build_text_documents) with the title as the
    header, and jarvis's own write path (commit_documents).
 3. Runs every query through jarvis's own search(), once for each search setup.
-   A setup is dense or hybrid retrieval, with or without a re-ranker.
+   jarvis only has dense search now, so that is the one setup.
    The index is built once and shared by all the setups.
 4. Scores the results against the judgements, and times every search.
 5. Prints a Markdown table and, with --out, writes the full result as JSON.
@@ -59,8 +59,6 @@ from jarvis.core.config import Config  # noqa: E402
 
 
 BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
-MINILM_RERANKER = "cross-encoder/ms-marco-MiniLM-L6-v2"
-ALL_VARIANTS = f"dense:off,dense:{MINILM_RERANKER},hybrid:off,hybrid:{MINILM_RERANKER}"
 
 DATASETS = {
     "scifact": "mteb/scifact",
@@ -91,16 +89,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--variants", default="dense:off",
-        help="The search setups to score, as a comma-separated list of RETRIEVAL:RERANKER pairs. "
-             "RETRIEVAL is 'dense' or 'hybrid'. RERANKER is 'off' or a cross-encoder model name, "
-             "e.g. 'dense:off,hybrid:BAAI/bge-reranker-base'. "
-             "'all' means dense and hybrid, each with no re-ranker and with ms-marco-MiniLM-L6-v2.",
+        help="The search setup to score. jarvis now only has dense search with no "
+             "re-ranker, so 'dense:off' is the only one accepted.",
     )
-    parser.add_argument("--rerank-top-n", type=int, default=25)
     parser.add_argument(
         "--n-results", type=int, default=10,
-        help="How many results search() returns per query. jarvis's MCP tool allows 1 to 20. "
-             "It must be below --rerank-top-n, or the re-ranker never runs.",
+        help="How many results search() returns per query. jarvis's MCP tool allows 1 to 20.",
     )
     parser.add_argument("--chunk-tokens", type=int, default=Config().chunk_tokens)
     parser.add_argument("--chunk-overlap-tokens", type=int, default=Config().chunk_overlap_tokens)
@@ -120,25 +114,15 @@ def parse_args() -> argparse.Namespace:
             "because nDCG@10 and MRR@10 are scored on the top 10 results."
         )
 
-    spec = ALL_VARIANTS if args.variants == "all" else args.variants
     args.variant_list = []
-    for item in spec.split(","):
+    for item in args.variants.split(","):
         retrieval, _, reranker = item.strip().partition(":")
-        if retrieval not in ("dense", "hybrid") or not reranker:
+        if (retrieval, reranker) != ("dense", "off"):
             parser.error(
-                f"--variants entry '{item}' is not in the form RETRIEVAL:RERANKER. RETRIEVAL must be "
-                "'dense' or 'hybrid', and RERANKER must be 'off' or a cross-encoder model name."
+                f"--variants entry '{item}' is not 'dense:off'. jarvis no longer has hybrid "
+                "search or re-ranking. The embedding benchmark's scripts can still run those."
             )
         args.variant_list.append((retrieval, reranker))
-
-    # search() only re-ranks when it has more candidates than it will return.
-    uses_reranker = any(reranker != "off" for _, reranker in args.variant_list)
-    if uses_reranker and args.n_results >= args.rerank_top_n:
-        parser.error(
-            f"--n-results is {args.n_results} and --rerank-top-n is {args.rerank_top_n}. "
-            "search() only re-ranks when it has more candidates than it returns, so the "
-            "re-ranker would never run. Use an --n-results below --rerank-top-n."
-        )
     return args
 
 
@@ -179,7 +163,6 @@ def use_benchmark_config(config: Config) -> None:
     """
     config_module._config = config
     store_module._embeddings = None
-    store_module._reranker = None
     store_module._store = None
 
 
@@ -271,38 +254,22 @@ def percentile_95(values: list[float]) -> float:
     return ordered[max(0, math.ceil(0.95 * len(ordered)) - 1)]
 
 
-def evaluate_variant(retrieval, reranker_name, args, config, store, eval_queries, relevance_by_query, captured):
+def evaluate_variant(retrieval, reranker_name, args, config, store, eval_queries, relevance_by_query):
     """
     Score one search setup on the index that is already built.
 
-    The setup is switched by changing the shared config (hybrid on or off,
-    and which cross-encoder to load), exactly as jarvis would run with that
-    config. Each setup gets its own warm-up, so loading a model is never
-    counted in its timings.
+    The search runs warm: the first few queries are run but not timed.
 
     Two lists are scored for each query:
-    - The final list from search(). nDCG@10, MRR@10 and recall@10 come from it.
-    - The first-stage list: the 25 candidates the re-ranker gets to see.
-      recall@25 comes from it. It is the most any re-ranker could find.
+    - The list from search(). nDCG@10, MRR@10 and recall@10 come from it.
+    - A longer list of 25 results, from an extra untimed search.
+      recall@25 comes from it.
     """
-    config.hybrid = retrieval == "hybrid"
-    rerank_call = reranker_name != "off"
-    if rerank_call and config.rerank_model != reranker_name:
-        config.rerank_model = reranker_name
-        # This makes the next search load the new cross-encoder.
-        store_module._reranker = None
-
     def run_search(query_text):
-        return store_module.search(
-            query_text, n_results=args.n_results, doc_type="paper", store=store, rerank=rerank_call,
-        )
+        return store_module.search(query_text, n_results=args.n_results, doc_type="paper", store=store)
 
     def first_stage_candidates(query_text):
-        # With a re-ranker, the timed search already fetched the first stage, and it was recorded.
-        # Without one, search() only fetches n_results, so an extra untimed search fetches 25.
-        if rerank_call and args.rerank_top_n == FIRST_STAGE_K:
-            return list(captured)
-        return store_module.search(query_text, n_results=FIRST_STAGE_K, doc_type="paper", store=store, rerank=False)
+        return store_module.search(query_text, n_results=FIRST_STAGE_K, doc_type="paper", store=store)
 
     for _, query_text in eval_queries[:WARMUP_QUERIES]:
         run_search(query_text)
@@ -361,9 +328,6 @@ def main() -> None:
         config = Config(
             embed_model=args.embed_model,
             query_prefix=args.query_prefix,
-            rerank_model="",
-            rerank_top_n=args.rerank_top_n,
-            hybrid=False,
             chunk_tokens=args.chunk_tokens,
             chunk_overlap_tokens=args.chunk_overlap_tokens,
             rag_dir=rag_dir,
@@ -415,32 +379,11 @@ def main() -> None:
             )
         print(f"indexed {len(documents)} chunks in {index_seconds:.0f}s", file=sys.stderr)
 
-        # The idea is to record the candidates search() gets from its first stage,
-        # before any re-ranking, so recall@25 can be scored without a second search.
-        # Hybrid search goes through _hybrid_search. Dense search goes through the
-        # store's similarity_search. Both are wrapped to keep a copy of what they return.
-        captured_candidates = []
-        original_hybrid_search = store_module._hybrid_search
-        original_similarity_search = store.similarity_search
-
-        def recording_hybrid_search(*call_args, **call_kwargs):
-            candidates = original_hybrid_search(*call_args, **call_kwargs)
-            captured_candidates[:] = candidates
-            return candidates
-
-        def recording_similarity_search(*call_args, **call_kwargs):
-            candidates = original_similarity_search(*call_args, **call_kwargs)
-            captured_candidates[:] = candidates
-            return candidates
-
-        store_module._hybrid_search = recording_hybrid_search
-        store.similarity_search = recording_similarity_search
-
         variant_results = []
         for retrieval, reranker_name in args.variant_list:
             print(f"scoring {retrieval} search, re-ranker {reranker_name}", file=sys.stderr)
             variant_results.append(evaluate_variant(
-                retrieval, reranker_name, args, config, store, eval_queries, relevance_by_query, captured_candidates,
+                retrieval, reranker_name, args, config, store, eval_queries, relevance_by_query,
             ))
 
     # The peak memory of the whole run, covering indexing and every setup's models.
@@ -455,7 +398,6 @@ def main() -> None:
         "embed_parameters": parameters,
         "embed_download_mb": model_download_mb(args.embed_model),
         "query_prefix": args.query_prefix,
-        "rerank_top_n": args.rerank_top_n,
         "n_results": args.n_results,
         "chunk_mode": "tokens",
         "chunk_size": args.chunk_tokens,

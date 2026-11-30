@@ -16,17 +16,15 @@ so it runs as a normal unit test with no integration marker.
 The corpus deliberately includes:
   - confusable near-neighbours (image classification vs image generation;
     "gradient descent" note vs "policy gradient" paper) to catch coarse matching
-  - acronym / proper-noun targets (LoRA, Dr. Tanaka) that pure dense retrieval
-    tends to miss — this is what hybrid BM25+RRF retrieval (see
-    jarvis/kb/store.py::_hybrid_search, gated by [rag] hybrid) targets
+  - acronym / proper-noun targets (LoRA, Dr. Tanaka), which embedding models
+    can miss because they match by meaning rather than exact words
   - author-name queries (e.g. "papers by Vaswani"). As in a converted PDF,
     the author names appear once, in the line under the title, and nowhere
     else in the paper
 
-Runs with the default config (dense search, no re-ranker), the same as
-production. The acronym and author-name queries above are the ones hybrid
-search was added for; with the default embedder, dense search alone gets all
-of them (see docs/DESIGN.md, "Choosing the models").
+Runs with the default config, the same as production. With the default
+embedding model, dense search gets the acronym and author-name queries right
+too (see docs/DESIGN.md, "Choosing the models").
 """
 
 import uuid

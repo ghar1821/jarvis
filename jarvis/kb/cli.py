@@ -96,7 +96,7 @@ try:
         result["lone_keys"] = {key: paths[0] for key, paths in custom_key_notes(store).items()
                                if len(paths) == 1}
         try:
-            search("diagnostic probe query", n_results=1, store=store, rerank=False)
+            search("diagnostic probe query", n_results=1, store=store)
             result["search_ok"] = True
         except RAGError as exc:
             result["search_ok"] = False
