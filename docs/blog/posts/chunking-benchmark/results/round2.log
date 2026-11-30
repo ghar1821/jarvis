@@ -1,0 +1,23 @@
+259 papers, 825 questions, Markdown from md/layout
+Loading embedding model...
+[jarvis_256] 14152 chunks, chunking 13.7 s, embedding+write 117.0 s
+[jarvis_256] probes {'title_mrr': 1.0, 'authors_mrr': 0.3350968315254029, 'title_hit10': 1.0, 'authors_hit10': 0.3938223938223938}
+[jarvis_256] MRR@10 0.264 hit@10 0.320 ev1000 0.144 ev2500 0.206 scoped1000 0.563 scoped2500 0.757 full1000 0.125 full2500 0.186 p95 17 ms
+[noprefix_256] 14152 chunks, chunking 11.8 s, embedding+write 79.2 s
+[noprefix_256] probes {'title_mrr': 1.0, 'authors_mrr': 0.28863914935343504, 'title_hit10': 1.0, 'authors_hit10': 0.416988416988417}
+[noprefix_256] MRR@10 0.347 hit@10 0.484 ev1000 0.196 ev2500 0.288 scoped1000 0.593 scoped2500 0.790 full1000 0.196 full2500 0.288 p95 16 ms
+[titleonly_256] 14152 chunks, chunking 11.9 s, embedding+write 104.8 s
+[titleonly_256] probes {'title_mrr': 1.0, 'authors_mrr': 0.09962462462462462, 'title_hit10': 1.0, 'authors_hit10': 0.13127413127413126}
+[titleonly_256] MRR@10 0.270 hit@10 0.330 ev1000 0.147 ev2500 0.208 scoped1000 0.573 scoped2500 0.759 full1000 0.137 full2500 0.190 p95 16 ms
+[crumbonly_256] 14152 chunks, chunking 11.8 s, embedding+write 97.0 s
+[crumbonly_256] probes {'title_mrr': 1.0, 'authors_mrr': 0.19500061285775572, 'title_hit10': 1.0, 'authors_hit10': 0.2548262548262548}
+[crumbonly_256] MRR@10 0.296 hit@10 0.371 ev1000 0.174 ev2500 0.228 scoped1000 0.573 scoped2500 0.757 full1000 0.161 full2500 0.219 p95 16 ms
+[norefs_256] 11950 chunks, chunking 10.3 s, embedding+write 98.6 s
+[norefs_256] probes {'title_mrr': 1.0, 'authors_mrr': 0.3326025004596433, 'title_hit10': 1.0, 'authors_hit10': 0.39768339768339767}
+[norefs_256] MRR@10 0.268 hit@10 0.328 ev1000 0.150 ev2500 0.213 scoped1000 0.599 scoped2500 0.790 full1000 0.132 full2500 0.192 p95 16 ms
+[noprefix_norefs_256] 11950 chunks, chunking 10.2 s, embedding+write 66.7 s
+[noprefix_norefs_256] probes {'title_mrr': 1.0, 'authors_mrr': 0.30811730097444384, 'title_hit10': 1.0, 'authors_hit10': 0.4362934362934363}
+[noprefix_norefs_256] MRR@10 0.348 hit@10 0.485 ev1000 0.200 ev2500 0.294 scoped1000 0.619 scoped2500 0.824 full1000 0.200 full2500 0.294 p95 16 ms
+[noprefix_512] 7859 chunks, chunking 8.8 s, embedding+write 99.6 s
+[noprefix_512] probes {'title_mrr': 1.0, 'authors_mrr': 0.3313553349267635, 'title_hit10': 1.0, 'authors_hit10': 0.4749034749034749}
+[noprefix_512] MRR@10 0.335 hit@10 0.473 ev1000 0.183 ev2500 0.281 scoped1000 0.540 scoped2500 0.758 full1000 0.183 full2500 0.281 p95 17 ms

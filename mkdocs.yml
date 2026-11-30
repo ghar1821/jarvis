@@ -63,7 +63,7 @@ nav:
   - Home: index.md
   - Design: DESIGN.md
   - Testing: TESTING.md
-  - Weekly digest task: examples/weekly-digest-task.md
+  - Weekly paper digest: examples/paper-digest-task.md
   - Changelog: CHANGELOG.md
   - Blog: blog/index.md
 

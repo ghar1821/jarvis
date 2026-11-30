@@ -7,6 +7,10 @@ on:
   pull_request:
     branches: [main]
 
+# The tests only read the repository, so the job's token can do nothing else.
+permissions:
+  contents: read
+
 # A new push to the same branch supersedes whatever run is still going.
 concurrency:
   group: tests-${{ github.ref }}
@@ -32,14 +36,14 @@ jobs:
       - name: Set up Python
         run: uv python install 3.12
 
-      # The KB tests use the real embedding model and cross-encoder reranker
-      # rather than mocks (see docs/TESTING.md). Together that's a ~220 MB
-      # download on a cold cache, so keep it between runs.
+      # The KB tests use the real embedding model rather than a mock (see
+      # docs/TESTING.md). It is a ~100 MB download on a cold cache, so keep it
+      # between runs.
       - name: Cache HuggingFace models
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
-          key: huggingface-${{ runner.os }}-bge-small-en-v1.5-ms-marco-MiniLM-L6-v2
+          key: huggingface-${{ runner.os }}-granite-embedding-small-english-r2
 
       - name: Install dependencies
         run: uv sync --group dev

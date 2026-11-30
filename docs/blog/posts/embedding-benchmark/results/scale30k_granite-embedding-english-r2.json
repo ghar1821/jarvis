@@ -1,0 +1,18 @@
+{
+  "embed_model": "ibm-granite/granite-embedding-english-r2",
+  "chunks": 30000,
+  "base_chunks": 8278,
+  "device": "mps:0",
+  "embed_query_ms": {
+    "median": 12.356958002783358,
+    "p95": 27.127749985083938
+  },
+  "dense_search_ms": {
+    "median": 60.52924948744476,
+    "p95": 66.52749993372709
+  },
+  "dense_minilm_search_ms": {
+    "median": 151.13695850595832,
+    "p95": 171.0515000158921
+  }
+}

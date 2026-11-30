@@ -2,6 +2,16 @@
 
 ### NEW FUNCTIONALITY
 
+- jarvis now runs its models on any laptop GPU: Apple Silicon, NVIDIA, AMD
+  or Intel (PR #6). AMD and Intel need their own PyTorch build, installed with
+  `uv sync --extra rocm` or `uv sync --extra xpu`. `kb serve`'s log names the
+  device, and warns when it falls back to the CPU.
+
+- Added the `has_paper` tool, so MCP client can check whether you
+  already have a paper before recommending it (PR #6). It takes a DOI, an
+  arXiv ID or a title, and a match on any one counts. A match comes back with 
+  the file path and the source to pass to `get_document`.
+
 - Jarvis is now a read-only knowledge server for MCP clients (Claude
   Desktop, Google Antigravity, Claude Code, …). The client is the assistant;
   jarvis makes no LLM calls and holds no API keys (PR #5):
@@ -87,6 +97,59 @@
 
 ### BREAKING CHANGES
 
+- Upgrading from the previous release takes four steps (PR #6):
+  1. Run `uv run kb rebuild` once. This release changes the embedding model,
+     the chunk size and the text stored for each paper, so jarvis refuses to
+     use an older index and says so until it is rebuilt. The rebuild also
+     drops every entry that no file backs: papers added by arXiv URL or from
+     outside `papers_dir`, digests, chat history and private notes. The code
+     that served those is gone too: the `visibility` filters, the `digest`
+     and `chat` document types, `kb doctor`'s report of unbacked entries, and
+     the one-time arXiv-ID upgrade.
+  2. Set `papers_dir` under `[kb]` if you keep papers. The old
+     `[sync] pdf_watch_dir` is no longer read, and without `papers_dir` no
+     papers are indexed.
+  3. Delete the config keys that jarvis names on stderr as ignored. Old
+     sections and keys (`[chat]`, `[sync]`, `[rag] chunk_size`,
+     `chunk_overlap`, …) are no longer read from anywhere. A
+     `private_vault_dirs` line stops jarvis until you delete it. Also delete
+     any `[rag] embed_model` or `query_prefix`
+     line you set before: those are still read, so they would keep the old
+     setup instead of the new defaults.
+  4. Restart `kb serve`, then your MCP client, so both use the new server
+     token.
+
+- `kb` has three commands: `serve`, `rebuild` and `doctor` (PR #6). `kb sync`,
+  `kb list`, `kb stats`, `kb schema` and `kb status` are removed. To sync
+  now, restart `kb serve`, which syncs as soon as it starts. `kb doctor` now
+  shows how the last sync went and the paper, note and chunk counts. It also
+  lists any custom frontmatter key that only one note uses, which is how a
+  typo like `stauts:` shows up. It exits non-zero if the last sync failed or
+  the index has a problem. To list papers or notes, ask your MCP client: the
+  `list_documents` and `kb_stats` tools do that.
+
+- Chunks are now sized in the embedding model's tokens (PR #6).
+  `[rag] chunk_tokens` (default 256) and `chunk_overlap_tokens` (default 32)
+  replace the character-based `chunk_size` and `chunk_overlap`.
+
+- Removed private vault folders (PR #6). jarvis now indexes every note in
+  `vault_path`, and only ever reads inside `vault_path` and `papers_dir`.
+  Keep private notes in a separate folder outside the vault.
+
+- The index server now requires a token (PR #6). Before, other programs on
+  your Mac, and web pages using DNS rebinding, could read or change the whole
+  index on 127.0.0.1. `kb serve` now runs Chroma's Python server instead of
+  `chroma run`, because `chroma run` cannot require a token. The token is
+  created once in `~/.jarvis/state/server_token`, readable only by you.
+
+- Removed the `fetch_recent_papers` tool and the arXiv and bioRxiv fetchers
+  behind it (PR #6). Your MCP client's own connectors (for example PubMed,
+  alphaXiv or bioRxiv) find new papers more reliably. Ask the client to call
+  `has_paper` to skip the ones you already have. A scheduled task that calls
+  `fetch_recent_papers` will now fail, so change its prompt.
+  `docs/examples/paper-digest-task.md`, which uses the alphaXiv and bioRxiv
+  MCP servers and `has_paper`, replaces `docs/examples/weekly-digest-task.md`.
+
 - The previous version of jarvis, the full assistant with its own web UI, is
   archived on the `archive/pre-mcp-simplification` branch. It was cut from
   `main` at `c231389` (PR #4), just before this change, and is kept for
@@ -139,6 +202,35 @@
 - Removed skills as nothing was using it (PR #1). 
 
 ### MAJOR CHANGES
+
+- The default embedding model is now
+  `ibm-granite/granite-embedding-small-english-r2` instead of
+  `BAAI/bge-small-en-v1.5` (PR #6). See relevant benchmark in `docs/blog/posts/choosing-the-embedding-model.md`.
+
+- Search is now dense only, meaning it matches by meaning just using the
+  embeddings (PR #6). Keyword (hybrid) search is removed, along with the
+  `[rag] hybrid` setting and the `rank-bm25` dependency. With the new model,
+  it made results worse and slowed the search down.
+  Re-ranking is removed too, along with the `[rag] rerank_model` and
+  `rerank_top_n` settings. The fast re-rankers made results worse. The
+  larger re-rankers improved results slightly but made each search take
+  over half a second.
+  Relevant benchmark that leads to this decision is documented in
+  `docs/blog/posts/choosing-the-embedding-model.md`.
+
+- Each chunk of a paper is now embedded with the paper's title exactly once,
+  and without its authors (PR #6). Before, every chunk got the title and
+  authors in front, plus a headings line that repeated the title. Now a chunk
+  whose own text already holds the title gets nothing added, and a top
+  heading that repeats the title is left out of the headings line.
+  The authors stay in the paper's first chunk, where the PDF
+  prints them, and in every chunk's metadata, so searches such as "papers by
+  Vaswani on transformers" still find the paper. Relevant benchmark that leads
+  to this decision is documented in `docs/blog/posts/chunking-pdfs.md`.
+
+- Papers' reference lists are no longer indexed (PR #6). A reference list is
+  full of other papers' titles, so it has the potential to confuse searches.
+  See relevant benchmark in `docs/blog/posts/chunking-pdfs.md`.
 
 - All three providers now stream every request This is what makes a
   turn interruptible, since closing the connection is the only stop generating
@@ -200,6 +292,51 @@
   - Add explicit "USD" next to cost.
 
 ### BUG FIXES
+
+- Fix search and sync failing outright once an index passed about 32,700
+  chunks, roughly 1,000 papers (PR #6). Fetching every chunk's metadata in one
+  request hit SQLite's limit of 32,766 query parameters. Large fetches are now
+  read in pages, and large writes are batched under Chroma's per-write limit.
+
+- Fix the end of long chunks never being embedded (PR #6). Chunks were cut by
+  character count, so dense text such as tables could run past the model's
+  512-token limit, and the rest was silently ignored. Chunks are now measured
+  in the model's tokens, with the title and section header counted too.
+
+- Fix notes and PDFs that are links to files outside the vault or papers
+  folder being indexed and sent to the MCP client (PR #6). They are now
+  skipped with a warning naming where they point. `reveal_in_finder` checks
+  the same thing before opening Finder.
+
+- Fix a document being able to end the "retrieved data" fence early by
+  printing the closing marker itself (PR #6). `kb_stats` now fences the
+  record types and statuses it lists, since they come from notes.
+
+- Fix the Crossref lookup asking for the wrong work when a DOI contains `?`,
+  `#` or `%` (PR #6). The DOI is now escaped in the URL.
+
+- Fix the logs and the `kb serve` status file being readable by other users
+  (PR #6). `~/.jarvis/logs/` and `~/.jarvis/state/` are now owner-only, like
+  the index.
+
+- Fix a moved PDF inside a symlinked subfolder of `papers_dir` being recorded
+  at the link's target and indexed twice (PR #6).
+
+- Fix `kb_stats` reporting 0 documents when the count could not be read
+  (PR #6). It now shows the error.
+
+- Fix "server not running" and "collection was rebuilt" being reported as
+  generic failures by deletes, listings and path updates (PR #6).
+
+- Fix arXiv preprints you already have not being recognised as yours
+  (PR #6). Papers could only be matched by DOI or exact title. arXiv PDFs
+  rarely print a DOI, and an arXiv PDF without embedded metadata was indexed
+  under its filename, so neither matched. Jarvis now reads the arXiv ID that
+  arXiv stamps on each PDF and stores it, so `has_paper` can match on it.
+
+- Fix arXiv preprints being titled by their filename, e.g. `2411.01234v2`
+  (PR #6). When a PDF has an arXiv ID but no Crossref title, the title and
+  authors now come from arXiv. Only the ID is sent.
 
 - Fix re-adding a document leaving you with nothing when the add process failed 
   part way. Re-adding deletes the old entry and indexes the new one, and

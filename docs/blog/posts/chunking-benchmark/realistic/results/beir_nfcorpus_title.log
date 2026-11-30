@@ -1,0 +1,19 @@
+$ uv run --no-sync --with datasets==5.0.1 --with huggingface-hub==0.36.2 python -I <work folder>/scripts/beir_bench.py --dataset nfcorpus --query-prefix  --header title --out <work folder>/results/beir_nfcorpus_title.json
+started Sun Nov 29 17:07:41 2026, 9.12 h left
+Using the latest cached version of the dataset since mteb/nfcorpus couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'corpus' at <scratch>/bench/hf_datasets/mteb___nfcorpus/corpus/0.0.0/52ac3f19d3449632d9f00aab0ad34a110fc03816 (last modified on Sat Nov 28 11:17:10 2026).
+Using the latest cached version of the dataset since mteb/nfcorpus couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'queries' at <scratch>/bench/hf_datasets/mteb___nfcorpus/queries/0.0.0/52ac3f19d3449632d9f00aab0ad34a110fc03816 (last modified on Sat Nov 28 11:17:13 2026).
+Using the latest cached version of the dataset since mteb/nfcorpus couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'default' at <scratch>/bench/hf_datasets/mteb___nfcorpus/default/0.0.0/52ac3f19d3449632d9f00aab0ad34a110fc03816 (last modified on Sat Nov 28 11:17:17 2026).
+nfcorpus: 3633 documents, 323 queries (loaded in 0.1s)
+Loading embedding model...
+embedding model ibm-granite/granite-embedding-small-english-r2 on mps:0: reads up to 8192 tokens, 48M parameters, query prefix ''
+indexed 6377 chunks in 39s
+scoring dense search, re-ranker off
+wrote <work folder>/results/beir_nfcorpus_title.json
+| dataset | embedding model | retrieval | re-ranker | nDCG@10 | MRR@10 | recall@10 | first-stage recall@25 | chunks | over the limit | chunks/s | search ms median / p95 | device | peak memory MB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| nfcorpus | ibm-granite/granite-embedding-small-english-r2 | dense | off | 0.3357 | 0.5595 | 0.1585 | 0.2105 | 6377 | 0 | 165.3 | 22 / 27 | mps:0 | 1685 |
+
+Sun Nov 29 17:09:00 2026 step finished

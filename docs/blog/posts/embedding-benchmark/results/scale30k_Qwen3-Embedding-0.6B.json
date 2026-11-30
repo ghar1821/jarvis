@@ -1,0 +1,18 @@
+{
+  "embed_model": "Qwen/Qwen3-Embedding-0.6B",
+  "chunks": 30000,
+  "base_chunks": 8830,
+  "device": "mps:0",
+  "embed_query_ms": {
+    "median": 21.616978978272527,
+    "p95": 43.27966703567654
+  },
+  "dense_search_ms": {
+    "median": 68.36002046475187,
+    "p95": 73.52962496224791
+  },
+  "dense_minilm_search_ms": {
+    "median": 157.0926454733126,
+    "p95": 178.77100000623614
+  }
+}

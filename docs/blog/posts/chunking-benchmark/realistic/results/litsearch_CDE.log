@@ -1,0 +1,12 @@
+$ uv run --no-sync python -I <work folder>/scripts/litsearch_bench.py C,D,E
+started Sun Nov 29 17:10:14 2026, 9.08 h left
+Loading embedding model...
+1000 papers (436 targets), 478 queries (465 with all targets in the library); chunking took 72 s; {'references': {'heading': 999, 'not found': 1}, 'abstract': {'abstract heading': 984, 'start of the paper': 11, 'line starting with Abstract': 5}, 'title_heading_dropped_chunks': 71350, 'chunks': 77036}
+[C] 77036 chunks in the collection, indexed in 480 s
+[C] mean_embedded_tokens_of_added_chunks 194.554, index_seconds 480.387, search_p50_ms_10 13.270, search_p95_ms_10 24.976, search_p95_ms_200 18.110, recall@5 0.840, recall@10 0.909, any@5 0.847, any@10 0.916, mrr@10 0.742, probe_name_title_hit@10 0.967, probe_name_title_mrr@10 0.965, probe_surname_topic_hit@10 0.981, probe_surname_topic_mrr@10 0.954, probe_authors_hit@10 0.070, probe_authors_mrr@10 0.038, probe_title_hit@10 1.000, probe_title_mrr@10 1.000
+[D] 77036 chunks in the collection, indexed in 480 s
+[D] mean_embedded_tokens_of_added_chunks 193.266, index_seconds 479.682, search_p50_ms_10 13.561, search_p95_ms_10 18.787, search_p95_ms_200 19.170, recall@5 0.841, recall@10 0.895, any@5 0.849, any@10 0.903, mrr@10 0.733, probe_name_title_hit@10 0.977, probe_name_title_mrr@10 0.966, probe_surname_topic_hit@10 0.966, probe_surname_topic_mrr@10 0.922, probe_authors_hit@10 0.253, probe_authors_mrr@10 0.190, probe_title_hit@10 1.000, probe_title_mrr@10 0.988
+[E] 77036 chunks in the collection, indexed in 519 s
+[E] mean_embedded_tokens_of_added_chunks 209.728, index_seconds 519.121, search_p50_ms_10 13.490, search_p95_ms_10 19.234, search_p95_ms_200 18.470, recall@5 0.858, recall@10 0.926, any@5 0.867, any@10 0.933, mrr@10 0.755, probe_name_title_hit@10 0.968, probe_name_title_mrr@10 0.966, probe_surname_topic_hit@10 0.969, probe_surname_topic_mrr@10 0.948, probe_authors_hit@10 0.066, probe_authors_mrr@10 0.040, probe_title_hit@10 1.000, probe_title_mrr@10 1.000
+
+Sun Nov 29 17:40:42 2026 step finished

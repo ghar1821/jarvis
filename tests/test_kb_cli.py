@@ -1,12 +1,12 @@
 """
-Tests for jarvis/kb/cli.py — `kb doctor`, its migration report, and `kb rebuild`'s
-confirmation.
+Tests for jarvis/kb/cli.py — `kb doctor` and `kb rebuild`'s confirmation.
 
 The doctor's probe runs in a subprocess, because reading a damaged vector
 index kills the process by signal rather than raising. `_run_doctor_probe` is
 therefore the seam these tests patch: it stands in for "what the child
-reported", and returning None stands in for "the child died". Nothing here
-opens the user's real knowledge base.
+reported", and returning None stands in for "the child died". The last sync
+comes from `kb serve`'s status file, which is patched too. Nothing here opens
+the user's real knowledge base or reads their ~/.jarvis.
 """
 
 from pathlib import Path
@@ -15,29 +15,34 @@ import pytest
 
 from jarvis.core.config import Config
 import jarvis.kb.cli as cli
-from jarvis.kb.cli import cmd_doctor, find_unbacked_entries
-from jarvis.kb.store import add_texts
+from jarvis.kb.cli import cmd_doctor
 
 
-def _healthy(via_server=True, count=5):
-    return {"opened": True, "count": count, "search_ok": True, "error": None,
-            "via_server": via_server}
+def _healthy(via_server=True, count=5, lone_keys=None):
+    return {"opened": True, "count": count, "papers": 3, "notes": 2, "lone_keys": lone_keys or {},
+            "search_ok": True, "error": None, "via_server": via_server}
+
+
+@pytest.fixture(autouse=True)
+def _last_sync_went_fine(monkeypatch):
+    """Every test sees a successful last sync unless it says otherwise."""
+    monkeypatch.setattr("jarvis.kb.serve.last_sync", lambda: (True, "Last sync: just now (no changes)"))
 
 
 # ── Doctor: health ─────────────────────────────────────────────────────────────
 
 def test_cmd_doctor_reports_healthy_store(monkeypatch, capsys):
-    """A store that opens, counts and search-probes cleanly reports healthy."""
+    """A store that opens, counts and search-probes cleanly reports healthy, with its counts."""
     monkeypatch.setattr(cli, "_run_doctor_probe", _healthy)
-    monkeypatch.setattr(cli, "_report_unbacked_entries", lambda store: None)
-    monkeypatch.setattr("jarvis.kb.store.get_store", lambda: object())
 
     cmd_doctor()
 
     out = capsys.readouterr().out
     assert "Store opened" in out
-    assert "5 chunk(s) indexed" in out
+    assert "3 papers · 2 notes · 5 chunks" in out
     assert "Search probe succeeded" in out
+    assert "Last sync: just now" in out
+    assert "serve.log" in out
 
 
 def test_cmd_doctor_survives_an_index_that_kills_the_probe(monkeypatch, capsys):
@@ -63,7 +68,7 @@ def test_cmd_doctor_exits_nonzero_on_corruption(monkeypatch, capsys):
     """A corrupted index reports the diagnosis and exits non-zero, scriptably."""
     monkeypatch.setattr(
         cli, "_run_doctor_probe",
-        lambda: {"opened": True, "count": 5, "search_ok": False, "error": "run `uv run kb rebuild`"},
+        lambda: {**_healthy(), "search_ok": False, "error": "run `uv run kb rebuild`"},
     )
 
     with pytest.raises(SystemExit) as exc_info:
@@ -78,7 +83,7 @@ def test_cmd_doctor_exits_nonzero_when_store_fails_to_open(monkeypatch, capsys):
     """A RAGError opening the store (e.g. embed-model mismatch) also exits non-zero."""
     monkeypatch.setattr(
         cli, "_run_doctor_probe",
-        lambda: {"opened": False, "count": None, "search_ok": None,
+        lambda: {**_healthy(), "opened": False, "count": None, "search_ok": None,
                  "error": "RAGError: Embedding model mismatch"},
     )
 
@@ -90,21 +95,20 @@ def test_cmd_doctor_exits_nonzero_when_store_fails_to_open(monkeypatch, capsys):
 
 
 def test_cmd_doctor_reports_empty_store_without_search_probe(monkeypatch, capsys):
-    """An empty store is healthy by definition, and the fix is a sync."""
+    """An empty store is healthy by definition, and doctor says how to fill it."""
     monkeypatch.setattr(cli, "_run_doctor_probe", lambda: _healthy(count=0))
 
     cmd_doctor()
 
     out = capsys.readouterr().out
-    assert "0 chunk(s) indexed" in out
-    assert "kb sync" in out
+    assert "empty" in out
+    assert "uv run kb serve" in out and "uv run kb rebuild" in out
+    assert "Search probe" not in out
 
 
 def test_doctor_says_when_kb_serve_is_not_running(monkeypatch, capsys):
     """jarvis-mcp needs `kb serve`; the CLI does not. Doctor says which case this is."""
     monkeypatch.setattr(cli, "_run_doctor_probe", lambda: _healthy(via_server=False))
-    monkeypatch.setattr(cli, "_report_unbacked_entries", lambda store: None)
-    monkeypatch.setattr("jarvis.kb.store.get_store", lambda *a, **k: None)
 
     cmd_doctor()
 
@@ -115,8 +119,6 @@ def test_doctor_says_when_kb_serve_is_not_running(monkeypatch, capsys):
 
 def test_doctor_confirms_kb_serve_when_it_is_up(monkeypatch, capsys):
     monkeypatch.setattr(cli, "_run_doctor_probe", _healthy)
-    monkeypatch.setattr(cli, "_report_unbacked_entries", lambda store: None)
-    monkeypatch.setattr("jarvis.kb.store.get_store", lambda *a, **k: None)
 
     cmd_doctor()
 
@@ -125,76 +127,35 @@ def test_doctor_confirms_kb_serve_when_it_is_up(monkeypatch, capsys):
     assert "NOT running" not in out
 
 
-# ── Doctor: the one-time migration report ──────────────────────────────────────
+def test_doctor_exits_nonzero_when_the_last_sync_failed(monkeypatch, capsys):
+    """A failed sync is shown with its reason, and makes doctor fail, after the other checks."""
+    monkeypatch.setattr(cli, "_run_doctor_probe", _healthy)
+    monkeypatch.setattr("jarvis.kb.serve.last_sync",
+                        lambda: (False, "Last sync FAILED at earlier: vault unreadable"))
 
-@pytest.fixture
-def legacy_index(store, tmp_path):
-    """An index holding one of everything an older version could have added."""
-    papers_dir = tmp_path / "papers"
-    papers_dir.mkdir()
-    backed_pdf = papers_dir / "kept.pdf"
+    with pytest.raises(SystemExit) as exc_info:
+        cmd_doctor()
 
-    def add(content, doc_type, visibility, source, **metadata):
-        add_texts(content=content, doc_type=doc_type, visibility=visibility,
-                  source=source, extra_metadata=metadata, store=store)
-
-    add("A paper in the papers folder.", "paper", "public", backed_pdf.as_uri(),
-        title="Kept paper", file_path=str(backed_pdf))
-    add("A paper added by arXiv URL.", "paper", "public", "https://arxiv.org/abs/2301.00001",
-        title="URL paper", doi="10.48550/arXiv.2301.00001")
-    add("A paper added from Downloads.", "paper", "public", "file:///Users/x/Downloads/d.pdf",
-        title="Downloads paper", file_path="/Users/x/Downloads/d.pdf")
-    add("A weekly digest.", "digest", "public", "file:///digests/2026-07-06.md",
-        title="Paper Digest — 2026-07-06")
-    add("A private note.", "note", "private", "local",
-        title="Secret salary note", file_path="private/salary.md")
-    add("An old chat exchange.", "chat", "public", "session:abc", title="A chat")
-    add("A public note.", "note", "public", "local", title="Public note", file_path="n.md")
-    return store, Config(papers_dir=papers_dir)
+    assert exc_info.value.code == 1
+    out = capsys.readouterr().out
+    assert "✗ Last sync FAILED at earlier: vault unreadable" in out
+    assert "Search probe succeeded" in out  # the index checks still ran
 
 
-def test_unbacked_entries_are_grouped_and_private_ones_only_counted(legacy_index):
+def test_doctor_lists_a_frontmatter_key_only_one_note_uses(monkeypatch, capsys):
     """
-    Everything a rebuild would drop is found: papers with no file in
-    papers_dir (with a DOI link where one is known), digests, private
-    documents (counted only — their titles are private too) and chat chunks.
-    Backed papers and public notes are not reported.
+    A key used by a single note is likely a typo. Doctor shows it as the user
+    typed it (without the x_ prefix) and names the note, without failing.
     """
-    store, config = legacy_index
+    monkeypatch.setattr(cli, "_run_doctor_probe",
+                        lambda: _healthy(lone_keys={"x_stauts": "Applications/acme.md"}))
 
-    unbacked = find_unbacked_entries(store, config)
-
-    assert [paper["title"] for paper in unbacked["papers"]] == ["Downloads paper", "URL paper"]
-    assert unbacked["papers"][1]["doi"] == "10.48550/arXiv.2301.00001"
-    assert unbacked["digests"] == ["Paper Digest — 2026-07-06"]
-    assert unbacked["private_documents"] == 1
-    assert unbacked["chat_chunks"] == 1
-
-
-def test_the_report_names_how_to_keep_each_paper_and_hides_private_titles(
-    legacy_index, monkeypatch, capsys
-):
-    store, config = legacy_index
-    monkeypatch.setattr("jarvis.core.config.get_config", lambda: config)
-
-    cli._report_unbacked_entries(store)
+    cmd_doctor()
 
     out = capsys.readouterr().out
-    assert "https://doi.org/10.48550/arXiv.2301.00001" in out
-    assert "/Users/x/Downloads/d.pdf" in out
-    assert "1 private document(s)" in out
-    assert "Secret salary note" not in out
-    assert "uv run kb rebuild" in out
-
-
-def test_a_clean_index_reports_nothing_to_migrate(store, tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr("jarvis.core.config.get_config", lambda: Config(papers_dir=tmp_path))
-    add_texts(content="A public note.", doc_type="note", visibility="public", source="local",
-              extra_metadata={"file_path": "n.md"}, store=store)
-
-    cli._report_unbacked_entries(store)
-
-    assert "Every entry comes from a file" in capsys.readouterr().out
+    assert "Check for typos" in out
+    assert "stauts:  in Applications/acme.md" in out
+    assert "x_stauts" not in out
 
 
 # ── Rebuild confirmation ───────────────────────────────────────────────────────

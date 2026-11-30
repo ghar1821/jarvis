@@ -1,0 +1,4 @@
+Loading embedding model...
+1000 papers (436 targets), 478 queries (465 with all targets in the library); chunking took 69 s; {'references': {'heading': 999, 'not found': 1}, 'abstract': {'abstract heading': 984, 'start of the paper': 11, 'line starting with Abstract': 5}, 'title_heading_dropped_chunks': 71350, 'chunks': 77036}
+[G] 77036 chunks in the collection, indexed in 517 s
+[G] mean_embedded_tokens_of_added_chunks 209.503, index_seconds 516.746, search_p50_ms_10 13.268, search_p95_ms_10 30.833, search_p95_ms_200 18.443, recall@5 0.856, recall@10 0.932, any@5 0.865, any@10 0.940, mrr@10 0.757, probe_name_title_hit@10 0.964, probe_name_title_mrr@10 0.961, probe_surname_topic_hit@10 0.975, probe_surname_topic_mrr@10 0.950, probe_authors_hit@10 0.172, probe_authors_mrr@10 0.124, probe_title_hit@10 1.000, probe_title_mrr@10 1.000

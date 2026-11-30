@@ -1,0 +1,18 @@
+{
+  "embed_model": "BAAI/bge-small-en-v1.5",
+  "chunks": 30000,
+  "base_chunks": 8998,
+  "device": "mps:0",
+  "embed_query_ms": {
+    "median": 9.15195798734203,
+    "p95": 30.119957984425128
+  },
+  "dense_search_ms": {
+    "median": 55.932208022568375,
+    "p95": 60.20358297973871
+  },
+  "dense_minilm_search_ms": {
+    "median": 131.5780834411271,
+    "p95": 156.95745800621808
+  }
+}

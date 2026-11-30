@@ -1,0 +1,8 @@
+259 papers, 825 questions, Markdown from md/nohf
+Loading embedding model...
+[jarvis_256] 14088 chunks, chunking 11.7 s, embedding+write 115.9 s
+[jarvis_256] probes {'title_mrr': 1.0, 'authors_mrr': 0.3258779187350616, 'title_hit10': 1.0, 'authors_hit10': 0.38996138996138996}
+[jarvis_256] MRR@10 0.269 hit@10 0.331 ev1000 0.150 ev2500 0.209 scoped1000 0.568 scoped2500 0.759 full1000 0.129 full2500 0.190 p95 17 ms
+[noprefix_256] 14088 chunks, chunking 11.6 s, embedding+write 78.4 s
+[noprefix_256] probes {'title_mrr': 0.9980694980694981, 'authors_mrr': 0.3221027149598578, 'title_hit10': 1.0, 'authors_hit10': 0.4555984555984556}
+[noprefix_256] MRR@10 0.349 hit@10 0.485 ev1000 0.199 ev2500 0.290 scoped1000 0.592 scoped2500 0.789 full1000 0.199 full2500 0.290 p95 16 ms

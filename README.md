@@ -25,13 +25,27 @@ Full documentation: **<https://ghar1821.github.io/jarvis/>**
   neither: `curl -LsSf https://astral.sh/uv/install.sh | sh`, then
   `uv python install 3.12`.
 - An MCP client, such as Claude Desktop or Google Antigravity.
+- A GPU. The embedding models run on it, and they are much slower on the CPU.
+  Apple Silicon, NVIDIA, AMD and Intel GPUs all work.
 
 ### 1. Install
 
 ```bash
 git clone <repo-url> jarvis && cd jarvis
-uv sync
+uv sync                  # Mac (Apple Silicon) or NVIDIA
+uv sync --extra rocm     # AMD
+uv sync --extra xpu      # Intel
 ```
+
+AMD and Intel need their own build of PyTorch, which the extra installs. For
+AMD that means ROCm:
+
+- **Linux:** any GPU on [ROCm's support list](https://rocm.docs.amd.com/projects/install-on-linux/en/latest/reference/system-requirements.html).
+- **Windows:** Radeon RX 7000/9000 and Ryzen AI chips, with Python 3.12 only
+  (see [AMD's list](https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/docs/compatibility/compatibilityrad/windows/windows_compatibility.html)).
+
+On other AMD GPUs, jarvis runs on the CPU, more slowly. `kb serve`'s log says
+which device the models run on.
 
 ### 2. Write the config
 
@@ -46,9 +60,10 @@ papers_dir = "~/Documents/papers"       # PDFs here, and in its subfolders, are 
 
 - **`vault_path`** can be left out if your vault is at `~/vault`.
 - **`papers_dir`** can be left out, but then no papers are indexed, only notes.
-- **`private_vault_dirs`** is the list of top-level vault folders that are never
-  indexed. It defaults to `["private"]`. Add it under `[kb]` only if yours are
-  named differently, e.g. `private_vault_dirs = ["journal"]`.
+
+Every note in `vault_path` is indexed and readable by your assistant, so keep
+private notes in a separate folder outside it (see
+[Keep things private](#keep-things-private)).
 
 There are no API keys to add. Everything else has a sensible default (see
 [`docs/DESIGN.md`](docs/DESIGN.md#configuration)).
@@ -61,20 +76,18 @@ uv run kb serve
 
 Leave it running in its own terminal or a tmux pane. It runs the search index
 and re-syncs both folders every 30 minutes. The first start downloads and
-caches the embedding model (`BAAI/bge-small-en-v1.5`), then indexes everything.
-`uv run kb doctor` checks it's healthy, and `uv run kb status` shows the last
-sync.
+caches the embedding model (`ibm-granite/granite-embedding-small-english-r2`,
+about 100 MB), then indexes everything.
+`uv run kb doctor` checks it's healthy and shows how the last sync went.
 
 Your assistant needs `kb serve` running. The MCP server only connects to the
-index that `kb serve` runs; it never opens the index files itself, so it can't
-end up searching a stale copy while the sync rewrites them. If `kb serve` isn't
-running:
+index that `kb serve` runs. It never opens the index files itself, so it can't
+end up searching a stale copy while the sync rewrites them.
 
-- **The client still connects.** Jarvis and its tools show up as normal.
-- **Every tool call fails.** The error says "The knowledge-base server is not
-  running. Start it with: `uv run kb serve`".
-- **It recovers by itself.** Once you start `kb serve`, the next tool call
-  works without restarting the client.
+If `kb serve` isn't running, the client still connects and lists jarvis's
+tools, but every tool call fails with "The knowledge-base server is not
+running. Start it with: `uv run kb serve`". Once you start it, the next tool
+call works without restarting the client.
 
 ### 4. Connect your assistant
 
@@ -104,12 +117,21 @@ running:
    *"what's in my knowledge base?"*. The first call takes a few seconds while
    the models load, and Claude asks permission the first time each tool runs.
 
-If it doesn't connect:
+If it doesn't connect, read the log at
+`~/Library/Logs/Claude/mcp-server-jarvis.log`. You can also run the same
+`command` plus `args` in a terminal. It should sit silently waiting for input
+(Ctrl-C to stop). Any error it prints is the one Claude Desktop hits.
 
-- **Read the log.** It's at `~/Library/Logs/Claude/mcp-server-jarvis.log`.
-- **Run the command yourself.** Run the same `command` plus `args` in a
-  terminal. It should sit silently waiting for input (Ctrl-C to stop). Any
-  error it prints is the one Claude Desktop hits.
+**Claude Code**, including scheduled tasks created in Claude Desktop's
+**Code** tab. Claude Code keeps its own list of MCP servers and doesn't read
+`claude_desktop_config.json`, so add jarvis to it separately:
+
+```bash
+claude mcp add --scope user jarvis -- /absolute/path/to/uv --directory /absolute/path/to/jarvis run jarvis-mcp
+```
+
+`--scope user` makes jarvis available in every Claude Code session.
+`claude mcp list` should then show `jarvis: … ✔ Connected`.
 
 **Antigravity, or any other MCP client.** Add the same `command` and `args` to
 its MCP server configuration. Any client that can launch a local (stdio) MCP
@@ -130,18 +152,19 @@ what did I conclude about batch effects in the cytometry project?
 which papers do I have on sparse autoencoders?
 read me the methods section of the DIA-NN paper
 where's that paper on spillover correction? show it in Finder
+do I already have 10.1101/2024.05.01.592000?
 ```
 
 The tools jarvis gives it:
 
 | Tool | What it does |
 |---|---|
-| `search_kb` | Searches notes and papers, combining semantic and keyword search with re-ranking. Each hit has the full passage, the file path and, for papers, a DOI link |
+| `search_kb` | Searches notes and papers by meaning (semantic search). Each hit has the full passage, the file path and, for papers, a DOI link |
 | `get_document` | Reads a whole paper, page by page |
 | `read_note` | Reads one vault note in full |
 | `list_documents` | Lists your papers or notes, optionally filtered by record fields |
 | `kb_stats` | Shows counts, and which record types and statuses exist |
-| `fetch_recent_papers` | Lists new arXiv or bioRxiv papers, marking ones you already have |
+| `has_paper` | Checks whether you already have a paper, by DOI, arXiv ID or title |
 | `reveal_in_finder` | Opens Finder with a paper or note selected |
 
 Every tool only reads. Your assistant can't add, edit, move or delete
@@ -155,19 +178,21 @@ The index mirrors your files:
 
 | You do this | The index |
 |---|---|
-| Save a PDF into `papers_dir` (any subfolder) | Adds it as a paper, full text |
+| Save a PDF into `papers_dir` (any subfolder) | Adds it as a paper, full text except the reference list |
 | Write or edit a note in the vault | Adds it or updates it |
 | Move or rename a PDF | Follows it, without re-indexing |
 | Delete a file | Drops it |
-| Move a note into a private folder | Drops it |
+| Move a file out of the folder | Drops it |
 
 Changes show up at the next sync (within `sync_minutes`, 30 by default).
-`uv run kb sync` runs one now.
+To sync now, restart `kb serve`: it syncs as soon as it starts.
 
 **Paper details.** Jarvis reads the DOI printed on the first page and looks
-up the title and authors on [Crossref](https://www.crossref.org). It sends only
-the DOI. Without a DOI it uses the PDF's own metadata, and failing that, the
-filename.
+up the title and authors on [Crossref](https://www.crossref.org). arXiv
+preprints usually print no DOI, so for those it reads the arXiv ID that arXiv
+stamps in the page margin and asks arXiv instead. Each lookup sends only the
+DOI or arXiv ID. With neither, it uses the PDF's own metadata, and failing
+that, the filename.
 
 **Highlights and typed notes.** Highlights and typed notes made in macOS
 Preview or Foxit Reader are indexed too, and saving new ones re-indexes the
@@ -178,11 +203,11 @@ highlights and notes still are.
 
 ---
 
-## Keep records, not just notes
+## Keep records in frontmatter
 
 Any note can carry YAML frontmatter, and jarvis turns it into fields you can
-filter on. That's handy for anything you accumulate and need to track:
-manuscripts, grants, experiments, job applications.
+filter on. Use it for anything you need to track, such as manuscripts, grants,
+experiments or job applications.
 
 ```markdown
 ---
@@ -207,48 +232,58 @@ what have I got in drafting for Nature Methods?
 ```
 
 `type`, `status`, `entity`, `date` and `tags` are the named fields; any other
-key works too. `uv run kb schema` shows which keys and values exist, which is
-also how you catch a typo like `stauts`.
+key works too. `uv run kb doctor` lists any key that only one note uses,
+which is how you catch a typo like `stauts`.
 
 ---
 
 ## Keep things private
 
-Every MCP client sends what it reads to a cloud model. So jarvis never
-indexes notes in `private_vault_dirs`, and `read_note` refuses them:
+Every MCP client sends what it reads to a cloud model. jarvis only ever reads
+inside `vault_path` and `papers_dir`, so the way to keep a note private is to
+keep it outside both, for example in a second Obsidian vault:
 
 ```
-vault/
-├── private/    ← never indexed, never readable by your assistant
-└── research/   ← searchable
+Documents/
+├── obsidian/   ← vault_path: searchable by your assistant
+└── private/    ← a separate vault: jarvis never reads it
 ```
 
-Read private notes in Obsidian. Only top-level folders count: `research/private/`
-is not private.
+A link (symlink) inside the vault that points somewhere else does not pull
+that file in. jarvis skips it and logs a warning naming where it points.
+
+The index that `kb serve` runs only answers requests that carry a secret
+token, which `kb serve` creates in `~/.jarvis/state/server_token`, readable
+only by you. Other programs on your Mac can't read the index or add to it.
 
 ---
 
-## A weekly paper digest
+## Checking whether you already have a paper
 
-Your assistant can run the digest on a schedule:
+jarvis doesn't fetch new papers. Your assistant's own connectors do that
+better, for example PubMed in Claude Desktop. When it suggests papers, ask it
+to check each one with `has_paper` first, so it skips the ones in your papers
+folder. A prompt line like this works:
 
-- **Claude Desktop:** *Scheduled tasks*.
-- **Antigravity:** *background automations* (`/schedule`, `/automation`).
+```text
+Before listing a paper, call jarvis's has_paper with its DOI, arXiv ID and
+title, and leave it out if I already have it.
+```
 
-Create a weekly task whose prompt asks it to call `fetch_recent_papers` for
-your categories and score the results against your interests.
-[`docs/examples/weekly-digest-task.md`](docs/examples/weekly-digest-task.md)
-is a ready-to-paste prompt; edit the research context to match your work. To
-keep a paper, open its DOI link and save the PDF into `papers_dir`.
+`has_paper` checks your papers folder, not the assistant. A paper matches if
+it has the same DOI (ignoring case), the same arXiv ID (any version) or the
+same title (ignoring case and punctuation). It can miss a paper whose PDF
+prints neither identifier and whose title is worded differently, for example
+a journal PDF of a paper you only know as a preprint. A PDF you saved in the
+last few minutes is found once `kb serve` has synced it.
 
-Some things to know:
+To keep a paper, open its DOI link and save the PDF into `papers_dir`.
 
-- **Local tasks only.** Claude Desktop's local tasks run only while the app is
-  open and the computer is awake. A cloud-run task can't reach jarvis, because
-  jarvis runs on your machine.
-- **Pre-approve the tools.** For an unattended run, set `fetch_recent_papers`
-  and `search_kb` to "always allow" in the client. Both only read, so this is
-  safe.
+For a full example, see
+[`docs/examples/paper-digest-task.md`](docs/examples/paper-digest-task.md).
+It is a weekly scheduled task that finds new arXiv and bioRxiv papers, uses
+`has_paper` to drop the ones you already have, and scores the rest against
+your research interests. Edit its research context to match your work.
 
 ---
 
@@ -259,25 +294,39 @@ and a document editor), added papers by arXiv URL, and kept digests and chat
 history in the index. That version is preserved on the
 `archive/pre-mcp-simplification` branch if you ever need it.
 
-Entries those versions added are still searchable after upgrading, but no file
-backs them. To remove them all:
+An index built by an older version has to be rebuilt once. Until it is,
+jarvis refuses to use it and says so. To upgrade:
 
-1. Set `papers_dir` (or keep your old `[sync] pdf_watch_dir`, which still
-   counts) to the folder that holds your PDFs. Any paper whose PDF isn't in
-   that folder is dropped by the next step.
-2. Run `uv run kb rebuild` and answer `y`. It rebuilds the index from your
-   vault's public notes and `papers_dir`. Everything else is dropped:
-   arXiv-URL papers, digests, chat history, private notes. Only index entries
-   go; no file is touched.
-3. Restart `kb serve` and your MCP client.
+1. If your config sets `private_vault_dirs`, move those notes out of the
+   vault first, then delete the setting. jarvis no longer keeps folders
+   inside the vault private, and it won't start while the setting is there.
+2. Put your settings under `[kb]` and `[rag]` as shown above. Old sections
+   such as `[chat]` and `[sync]` are no longer read; jarvis names every
+   setting it ignores, and never edits the file itself.
+3. Stop `kb serve`, then run `uv run kb rebuild` and answer `y`. It rebuilds
+   the index from your vault and `papers_dir`. Everything else is dropped:
+   arXiv-URL papers, digests, chat history, PDFs outside `papers_dir`. Only
+   index entries go; no file is touched.
+4. Start `kb serve` again, then restart your MCP client.
 
-To see what would be dropped before you rebuild, run `uv run kb doctor`. It
-lists each entry with a DOI link, in case you want to save a PDF first.
+Old `~/.jarvis/sessions/`, `~/.jarvis/drafts/` and `~/.jarvis/prompts/`
+folders are left untouched. Delete them yourself if you don't need them.
 
-Your old config keeps working. Jarvis prints one line for each setting that has
-moved or no longer does anything, and never edits the file itself. Old
-`~/.jarvis/sessions/`, `~/.jarvis/drafts/` and `~/.jarvis/prompts/` folders are
-left untouched. Delete them yourself if you don't need them.
+**The default embedding model changed** (from `BAAI/bge-small-en-v1.5` to
+`ibm-granite/granite-embedding-small-english-r2`). It scores better on
+scientific papers and keeps searches fast. See
+[docs/DESIGN.md](docs/DESIGN.md#choosing-the-models) for the numbers. An
+index built with the old model needs the same rebuild as above, and jarvis
+says so until it is done.
+
+Search now matches by meaning only: keyword (hybrid) search and re-ranking
+are removed. If your config sets `embed_model` or `query_prefix`, that line
+overrides the new defaults, so delete it to use them. A leftover `hybrid`,
+`rerank_model` or `rerank_top_n` line is named as an unknown setting.
+Chunk sizes are now
+`chunk_tokens` and `chunk_overlap_tokens` (256 and 32 by default), counted in
+the embedding model's tokens. The old `chunk_size` and `chunk_overlap` are no
+longer read, and jarvis names them as unknown settings.
 
 ---
 
@@ -285,25 +334,24 @@ left untouched. Delete them yourself if you don't need them.
 
 ```bash
 uv run kb serve       # run the index and keep it in sync (leave running)
-uv run kb sync        # sync both folders now
 uv run kb rebuild     # recreate the index from your folders
-uv run kb list        # indexed papers (--notes for notes and records)
-uv run kb stats       # counts
-uv run kb schema      # which metadata keys and values exist
-uv run kb status      # is kb serve running, and how did the last sync go
-uv run kb doctor      # diagnose the index; list entries a rebuild would drop
+uv run kb doctor      # check kb serve, the last sync, the index, and frontmatter typos
 # jarvis-mcp is started by your MCP client, not by hand
 ```
 
-`kb serve` is the only long-running process. The other commands work whether
-or not it's running.
+`kb serve` is the only long-running process. The other two work whether or
+not it's running. To list your papers and notes, or see counts, ask your
+assistant: it has the `list_documents` and `kb_stats` tools.
 
 | Something's wrong | Run this |
 |---|---|
-| A note or paper is missing or stale | `kb sync`, then check `kb status` |
+| A note or paper is missing or stale | `kb doctor` to see how the last sync went, then restart `kb serve` to sync now |
 | Your assistant says the index can't resolve an id | `kb doctor` |
 | `kb doctor` dies or reports damage | `kb rebuild` (nothing is lost; every entry comes from a file) |
 | You changed `embed_model` in the config | `kb rebuild` |
+| jarvis says the index was built by an older version | `kb rebuild` |
+| jarvis says the server refused its token | Restart `kb serve`, then your MCP client |
 
 Everything jarvis stores lives under `~/.jarvis/`: `config.toml`, the index,
-logs, and the `kb serve` status file.
+logs, the `kb serve` status file and its server token. All of it is readable
+only by you.

@@ -1,0 +1,43 @@
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+1601.03313 2.9s 15 pages 69 chunks
+1603.09405 1.6s 9 pages 40 chunks
+1606.02892 3.5s 9 pages 59 chunks
+1610.00479 2.9s 19 pages 107 chunks
+2026-11-29 13:24:52,344 MatchingPostProcessor WARNING  1 of 43 pdf cells matched neither a row nor a column band of the 7x7 grid and were dropped from the table
+1611.01116 2.5s 10 pages 47 chunks
+1612.09535 3.8s 17 pages 67 chunks
+1703.10090 0.7s 8 pages 45 chunks
+1705.01306 0.9s 6 pages 33 chunks
+1707.06875 14.2s 17 pages 144 chunks
+1708.09025 1.2s 10 pages 54 chunks
+1710.06923 1.9s 20 pages 73 chunks
+1712.02555 0.8s 10 pages 42 chunks
+1803.02155 1.0s 5 pages 24 chunks
+1804.01155 1.3s 10 pages 76 chunks
+1805.04558 4.6s 11 pages 71 chunks
+1805.11937 3.7s 11 pages 61 chunks
+1808.04122 2.7s 10 pages 59 chunks
+1809.03391 1.4s 5 pages 29 chunks
+1810.02268 6.6s 12 pages 75 chunks
+1901.01590 2.1s 6 pages 35 chunks
+1903.00384 2.5s 6 pages 32 chunks
+1904.03670 1.0s 5 pages 43 chunks
+1905.08067 2.2s 7 pages 46 chunks
+1906.05685 3.7s 11 pages 60 chunks
+1907.12984 6.5s 19 pages 107 chunks
+1908.06024 1.9s 17 pages 90 chunks
+1908.09892 1.4s 8 pages 37 chunks
+1908.11053 2.5s 9 pages 50 chunks
+1909.02322 4.8s 15 pages 80 chunks
+1909.06708 2.5s 9 pages 53 chunks
+1909.10481 4.7s 9 pages 58 chunks
+1910.02001 2.3s 12 pages 77 chunks
+1910.10487 1.9s 12 pages 52 chunks
+1911.00461 0.9s 6 pages 22 chunks
+1911.03642 2.8s 11 pages 66 chunks
+1911.09241 7.4s 11 pages 126 chunks
+1911.11899 3.2s 9 pages 64 chunks
+1912.04979 1.2s 8 pages 67 chunks
+1912.11585 4.4s 4 pages 34 chunks
+2002.04374 2.3s 10 pages 37 chunks
+docling: 40 PDFs, 418 pages, 120 s, 0.29 s per page
